@@ -1,5 +1,5 @@
 // =====================================================================
-//  WALKER JUNIOR GENERAL DEALER: Click & Collect shop
+//  WALKER JUNIORS GENERAL DEALER: Click & Collect shop
 //  Customers pick items → order is sent to the shop on WhatsApp →
 //  shop packs it → customer collects and pays at the till.
 // =====================================================================

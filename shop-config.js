@@ -3,8 +3,8 @@
 //  Anything left '' shows as "to be confirmed". FILL ALL TODOs BEFORE GOING LIVE.
 // =====================================================================
 const SHOP = {
-  name: 'Walker Junior',
-  tradingName: 'Walker Junior General Dealer',
+  name: 'Walker Juniors',
+  tradingName: 'Walker Juniors General Dealer',   // shop name customers see (confirmed 2026-12-03)
   whatsapp: '27640677858',   // shop's WhatsApp for orders, international format, no + or spaces
   whatsappDisplay: '064 067 7858',
   phoneDisplay: '011 986 1181',
