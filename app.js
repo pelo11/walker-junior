@@ -228,8 +228,43 @@ function renderCutoff() {
     : `<strong>Online orders are closed for today</strong> (last orders ${s.lastOrder}). Your basket is saved. Send it from 08:00 tomorrow, or visit the shop.`;
   $('#order-cutoff').classList.toggle('cutoff--closed', !s.open);
   $('#checkout button[type=submit]').disabled = !s.open;
+  renderCollectTime();
 }
 setInterval(renderCutoff, 60_000);
+
+// ===== COLLECTION TIME (clock) =====
+// Earliest: now + packing time, rounded up to 5 min, not before opening. Latest: closing time.
+function collectWindow() {
+  const now = shopNow();
+  const holiday = SHOP.publicHolidays.includes(now.date);
+  const earliest = Math.max(toMins(SHOP.open), Math.ceil((now.mins + SHOP.packMins) / 5) * 5);
+  return { earliest, latest: toMins(holiday ? SHOP.holidayClose : SHOP.close) };
+}
+
+function renderCollectTime() {
+  const input = $('#collect-time');
+  const w = collectWindow();
+  input.min = toTime(w.earliest);
+  input.max = toTime(w.latest);
+  // Pre-fill the earliest time, and move a chosen time forward if it has become too early
+  if (!input.value || toMins(input.value) < w.earliest) input.value = toTime(Math.min(w.earliest, w.latest));
+  checkCollectTime();
+}
+
+function checkCollectTime() {
+  const input = $('#collect-time');
+  const w = collectWindow();
+  const t = input.value ? toMins(input.value) : NaN;
+  let msg = '';
+  if (isNaN(t)) msg = 'Choose a collection time.';
+  else if (t < w.earliest) msg = `The earliest we can have it ready is ${toTime(w.earliest)}.`;
+  else if (t > w.latest) msg = `The shop closes at ${toTime(w.latest)}. Choose an earlier time.`;
+  input.setCustomValidity(msg);
+  $('#collect-hint').textContent = msg ||
+    `Ready from ${toTime(w.earliest)}. Collect between ${input.value} and ${toTime(Math.min(t + SHOP.collectWindowMins, w.latest))}.`;
+  $('#collect-hint').classList.toggle('collect-hint--error', !!msg);
+}
+$('#collect-time').addEventListener('input', checkCollectTime);
 
 // ===== 9. SEND ORDER =====
 function makeOrderRef() {
@@ -249,7 +284,7 @@ function buildOrderMessage(ref, form) {
   return [
     `🛒 *NEW ORDER ${ref}*`,
     `Name: ${form.name}`,          // no phone field: the shop already sees the WhatsApp number (POPIA: collect only what's needed)
-    `Collect: ${form.when}`,
+    `Collect today at: ${form.when} (please confirm; held for 1 hour)`,
     form.notes ? `Notes: ${form.notes}` : null,
     '',
     ...lines,
@@ -264,6 +299,8 @@ $('#checkout').addEventListener('submit', (e) => {
   e.preventDefault();
   renderCutoff();
   if (!orderStatus().open) return;   // page was left open past the cut-off
+  checkCollectTime();
+  if (!e.target.reportValidity()) return;   // collection time too early or after closing
   const form = Object.fromEntries(new FormData(e.target));
   form.name = form.name.trim().slice(0, 60);
   form.notes = (form.notes || '').trim().slice(0, 300);
@@ -294,6 +331,7 @@ $('#wa-link').addEventListener('click', () => {
   const codes = [...cart.keys()];
   cart.clear(); saveCart(); renderCart(); codes.forEach(refreshCard);
   $('#checkout').reset();
+  renderCollectTime();
   $('#confirm-ok').textContent = 'Done';
 });
 

@@ -270,3 +270,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cart-total small { grid-column: 1 / -1; color: var(--ink-2); font-size: 12px; }
 .cart-row .stepper { width: auto; flex: none; }
 .cart-row__name { min-width: 0; }
+
+/* Collection time (clock) + 1-hour rule */
+.field input[type="time"] { font-variant-numeric: tabular-nums; max-width: 160px; }
+#collect-hint { font-weight: 400; color: var(--ink-2); }
+#collect-hint.collect-hint--error { color: #9a1f1f; font-weight: 600; }
+.collect-note { font-size: 13px; line-height: 1.4; background: #fff7df; border: 1px solid rgba(240, 180, 0, .5); border-radius: 8px; padding: 10px 12px; margin: 0; }

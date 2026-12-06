@@ -64,7 +64,7 @@
             <div class="slip__meta">
               <span>Order no.</span>
               <span class="slip__ref">WJ-1130-4827</span>
-              <span class="slip__row"><span>Collect</span><span>As soon as possible</span></span>
+              <span class="slip__row"><span>Collect at</span><span>17:30</span></span>
             </div>
             <ul class="slip__items">
               <li><span>Maize meal 5kg</span><span>×1</span></li>
@@ -165,12 +165,11 @@
       <label class="field">Your name <small>(so we know whose order it is)</small>
         <input name="name" type="text" required maxlength="60" autocomplete="given-name">
       </label>
-      <label class="field">When will you collect?
-        <select name="when" required>
-          <option value="As soon as possible">As soon as possible</option>
-          <option value="Later today">Later today, before closing</option>
-        </select>
+      <label class="field">What time will you collect today?
+        <input id="collect-time" name="when" type="time" required step="300">
+        <small id="collect-hint" aria-live="polite"></small>
       </label>
+      <p class="collect-note"><strong>Please collect within 1 hour</strong> of your confirmed collection time. Orders not collected by then go back on the shelf.</p>
       <label class="field">Notes <small>(optional, e.g. "brown bread if no white")</small>
         <textarea name="notes" rows="2" maxlength="300"></textarea>
       </label>
@@ -180,7 +179,7 @@
       </label>
       <p id="order-cutoff" class="cutoff" role="status"></p>
       <button type="submit" class="btn btn--green btn--full">Send order on WhatsApp</button>
-      <p class="tiny"><strong>Same-day collection only:</strong> collect your order today, before closing. Uncollected orders go back on the shelf. You pay at the till when you collect, and only for what you take. Prices are confirmed at the till. Sending an order does not oblige you to buy.</p>
+      <p class="tiny"><strong>Same-day collection only.</strong> The shop confirms your collection time on WhatsApp. You pay at the till when you collect, and only for what you take. Prices are confirmed at the till. Sending an order does not oblige you to buy.</p>
     </form>
   </aside>
 

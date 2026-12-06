@@ -14,6 +14,9 @@ const SHOP = {
   close: '20:00',            // normal closing time (every day, weekends too)
   holidayClose: '14:00',     // public holiday closing time
   lastOrderMins: 30,         // online orders stop this many minutes before closing (19:30 / 13:30)
+  open: '08:00',             // opening time (earliest collection)
+  packMins: 30,              // earliest collection = now + this many minutes (time to pack)
+  collectWindowMins: 60,     // order must be collected within this long after the confirmed time (master, 2026-12-06)
   // SA public holidays (incl. Monday when one falls on a Sunday). ⚠️ Add next year's dates each December.
   publicHolidays: [
     '2026-12-16', '2026-12-25', '2026-12-26',
@@ -29,7 +32,7 @@ const SHOP = {
   email: 'walkerjunior@mweb.co.za',
   infoOfficer: 'Lesley Motsamai',             // owner (confirmed 2026-12-03)
   payment: 'Cash or card at the till',   // confirmed 2026-12-03
-  holdOrdersUntil: 'closing time on the day you order',   // confirmed 2026-12-03: same-day order and collection only
+  holdOrdersUntil: '1 hour after your confirmed collection time (or closing time, if that is sooner)',   // 2026-12-06
   chatRetention: '3 months',              // confirmed 2026-12-03
 };
 
