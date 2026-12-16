@@ -32,13 +32,14 @@ let catOrder = [];        // category indexes in display order
 let activeCat = -1;       // -1 = all categories
 let query = '';
 let shown = PAGE_SIZE;
-let cart = new Map(JSON.parse(localStorage.getItem('wj-cart') || '[]'));  // barcode → qty
+// barcode → qty. try/catch: some in-app browsers block storage, and the shop must still load.
+let cart; try { cart = new Map(JSON.parse(localStorage.getItem('wj-cart') || '[]')); } catch { cart = new Map(); }
 
 // ===== 3. HELPERS =====
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const money = (n) => 'R' + n.toFixed(2);
-const saveCart = () => localStorage.setItem('wj-cart', JSON.stringify([...cart]));
+const saveCart = () => { try { localStorage.setItem('wj-cart', JSON.stringify([...cart])); } catch {} };
 
 function toast(msg) {
   const t = $('#toast');
@@ -53,7 +54,16 @@ async function init() {
   fillShopDetails();
   openDrawer(false);   // makes the closed basket unreachable by keyboard / screen readers
 
-  const data = await fetch('products.json').then(r => r.json());
+  let data;
+  try {
+    const r = await fetch('products.json');
+    if (!r.ok) throw new Error(r.status);
+    data = await r.json();
+  } catch {
+    const empty = $('#empty');
+    if (empty) { empty.hidden = false; empty.textContent = 'Could not load the products. Check your internet and refresh the page.'; }
+    return;
+  }
   categories = data.categories;
   products = data.items.map(([code, name, cat, price]) => ({
     code, name, cat, price,

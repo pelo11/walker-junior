@@ -1,6 +1,6 @@
 // =====================================================================
 //  SHOP SETTINGS: used by the shop (index.html) and the legal page (legal.html).
-//  Anything left '' shows as "to be confirmed". FILL ALL TODOs BEFORE GOING LIVE.
+//  Anything left '' shows as "to be confirmed".
 // =====================================================================
 const SHOP = {
   name: 'Walker Juniors',
