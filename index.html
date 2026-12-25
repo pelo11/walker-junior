@@ -2,6 +2,8 @@
 <html lang="en-ZA">
 <head>
   <meta charset="UTF-8">
+  <!-- Only our own scripts may run. Google Maps is the one outside frame allowed. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://maps.google.com https://www.google.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Walker Juniors General Dealer | Molapo, Soweto | Order online, collect in store</title>
   <meta name="description" content="Walker Juniors General Dealer in Molapo, Soweto. Order groceries, airtime, household goods and more online. We pack it, you collect and pay at the till.">

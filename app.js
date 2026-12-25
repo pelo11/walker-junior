@@ -65,7 +65,10 @@ async function init() {
     return;
   }
   categories = data.categories;
-  products = data.items.map(([code, name, cat, price]) => ({
+  // Skip broken records, so one bad row can't take the whole shop down
+  const good = data.items.filter(([code, name, cat, price]) =>
+    code && name && categories[cat] && (price == null || Number.isFinite(price)));
+  products = good.map(([code, name, cat, price]) => ({
     code, name, cat, price,
     icon: productIcon(name, categories[cat].name),   // picture picked from the name (icons.js)
     search: (name + ' ' + code).toLowerCase(),
@@ -74,8 +77,8 @@ async function init() {
   products.sort((a, b) => rank(a.cat) - rank(b.cat) || a.name.localeCompare(b.name));
   catOrder = categories.map((_, i) => i).sort((a, b) => rank(a) - rank(b));
   products.forEach(p => byCode.set(p.code, p));
-  // Remove anything in a saved basket that no longer exists
-  for (const code of cart.keys()) if (!byCode.has(code)) cart.delete(code);
+  // Keep only real products with a sensible quantity: a saved basket can be edited by hand
+  cart = new Map([...cart].filter(([code, qty]) => byCode.has(code) && Number.isInteger(qty) && qty > 0 && qty <= 99));
 
   renderQuickPicks();
   renderCategories();
@@ -113,11 +116,11 @@ function renderCategories() {
 // +/− buttons with labels that say which product they change (for screen readers)
 function stepper(p, qty) {
   const n = esc(p.name);
-  return `<div class="stepper"><button data-dec="${p.code}" aria-label="Remove one ${n}">−</button><span aria-label="${qty} in basket">${qty}</span><button data-inc="${p.code}" aria-label="Add one more ${n}">+</button></div>`;
+  return `<div class="stepper"><button data-dec="${esc(p.code)}" aria-label="Remove one ${n}">−</button><span aria-label="${qty} in basket">${qty}</span><button data-inc="${esc(p.code)}" aria-label="Add one more ${n}">+</button></div>`;
 }
 function cardControls(p) {
   const qty = cart.get(p.code) || 0;
-  return qty ? stepper(p, qty) : `<button class="add" data-inc="${p.code}" aria-label="Add ${esc(p.name)} to basket">Add</button>`;
+  return qty ? stepper(p, qty) : `<button class="add" data-inc="${esc(p.code)}" aria-label="Add ${esc(p.name)} to basket">Add</button>`;
 }
 
 function renderGrid() {
@@ -130,7 +133,7 @@ function renderGrid() {
   $('#grid').innerHTML = list.slice(0, shown).map(p => {
     const c = categories[p.cat];
     return `
-      <article class="card" data-code="${p.code}">
+      <article class="card" data-code="${esc(p.code)}">
         <div class="card__img">${productVisual(p)}</div>
         <span class="card__cat">${esc(c.name)}</span>
         <h3 class="card__name">${esc(p.name)}</h3>
@@ -295,13 +298,13 @@ function buildOrderMessage(ref, form) {
     `🛒 *NEW ORDER ${ref}*`,
     `Name: ${form.name}`,          // no phone field: the shop already sees the WhatsApp number (POPIA: collect only what's needed)
     `Collect today at: ${form.when} (please confirm; held for 1 hour)`,
-    form.notes ? `Notes: ${form.notes}` : null,
     '',
     ...lines,
     '',
     `Total items: ${totalItems}`,
     `Estimated total: ${money(t.sum)}${t.unpriced ? ` + ${t.unpriced} item(s) priced at till` : ''}`,
     `💵 Customer pays on collection.`,
+    form.notes ? `Customer's note: ${form.notes}` : null,   // last and on one line, so it can't pass for order lines
   ].filter(l => l !== null).join('\n');
 }
 
@@ -312,8 +315,8 @@ $('#checkout').addEventListener('submit', (e) => {
   checkCollectTime();
   if (!e.target.reportValidity()) return;   // collection time too early or after closing
   const form = Object.fromEntries(new FormData(e.target));
-  form.name = form.name.trim().slice(0, 60);
-  form.notes = (form.notes || '').trim().slice(0, 300);
+  form.name = form.name.replace(/\s+/g, ' ').trim().slice(0, 60);
+  form.notes = (form.notes || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   const ref = makeOrderRef();
   const message = buildOrderMessage(ref, form);
 
@@ -389,7 +392,7 @@ $('#load-map')?.addEventListener('click', () => {
   f.className = 'visit__map';
   f.title = 'Map to ' + SHOP.tradingName;
   f.src = 'https://maps.google.com/maps?q=' + encodeURIComponent(SHOP.tradingName + ', ' + SHOP.address) + '&z=16&output=embed';
-  f.referrerPolicy = 'no-referrer-when-downgrade';
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
   $('#map-box').replaceWith(f);
 });
 

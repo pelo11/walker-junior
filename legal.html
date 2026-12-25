@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <!-- Only our own scripts may run. Google Maps is the one outside frame allowed. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://maps.google.com https://www.google.com; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy, terms, returns &amp; cookies | Walker Juniors General Dealer</title>
   <meta name="description" content="Privacy policy, order terms, returns and refunds, cookies, accessibility and business details for Walker Juniors General Dealer, Molapo, Soweto.">
@@ -128,6 +130,6 @@
     </div>
   </footer>
   <script src="shop-config.js"></script>
-  <script>fillShopDetails();</script>
+  <script src="legal.js"></script>
 </body>
 </html>
