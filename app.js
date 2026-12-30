@@ -2,227 +2,388 @@
 //  WALKER JUNIORS GENERAL DEALER: Click & Collect shop
 //  Customers pick items → order is sent to the shop on WhatsApp →
 //  shop packs it → customer collects and pays at the till.
+//  Loaded before this file: shop-config.js, icons.js, search.js, motion.js
 // =====================================================================
 
-// ===== 1. SHOP SETTINGS live in shop-config.js (loaded before this file) =====
+// Single slices, half loaves and six-packs are real products, but they come after the usual
+// size, and a tile that says "from R1.20" for bread would mislead
+const oddSize = (p, type) => /slice\b(?! )|bread slice|half|single/i.test(p.name) || (SIZED.has(type) && !p.per);
+const SIZED = new Set(['maize', 'milk', 'rice', 'sugar', 'oil', 'cooldrink', 'water', 'amasi', 'powder', 'flour']);
 
+// The twelve things people come for most, as one-tap tiles on the first screen
+const ESSENTIALS = ['bread', 'cooldrink', 'chips', 'eggs', 'milk', 'tissue', 'maize', 'sugar', 'tomato', 'tea', 'oil', 'gas'];
 
-// Everyday essentials shortcut buttons (each one runs a search)
-const QUICK_PICKS = [
-  { label: 'Maize meal', q: 'maize meal' },
-  { label: 'Bread',      q: 'bread' },
-  { label: 'Milk',       q: 'milk' },
-  { label: 'Rice',       q: 'rice' },
-  { label: 'Sugar',      q: 'sugar' },
-  { label: 'Cooking oil',q: 'cooking oil' },
-  { label: 'Airtime',    q: 'airtime' },
-  { label: 'Gas refill', q: 'gas' },
-];
+// Order the aisles appear in (groceries first, "Other" last)
+const DISPLAY_ORDER = ['Food Cupboard','Bread & Bakery','Fridge & Freezer','Drinks','Snacks & Sweets','Household & Cleaning','Health & Beauty','Baby','Hair','Electrical & Hardware','Phone Accessories','Stationery','Pets & Animal Feed','Other'];
 
-const PAGE_SIZE = 48;
+// Shortcuts inside an aisle: each one is a search, so it finds the item even if it was filed elsewhere
+const SHORTCUTS = {
+  'Food Cupboard': ['Maize meal', 'Rice', 'Sugar', 'Flour', 'Cooking oil', 'Tin fish', 'Beans', 'Soya mince', 'Noodles', 'Soup', 'Tea', 'Coffee', 'Atchar'],
+  'Bread & Bakery': ['Bread', 'Flour', 'Biscuits', 'Yeast'],
+  'Fridge & Freezer': ['Milk', 'Maas', 'Eggs', 'Margarine', 'Viennas', 'Chicken'],
+  'Drinks': ['Cold drinks', 'Coke', 'Juice', 'Water', 'Milk', 'Mageu', 'Energy'],
+  'Snacks & Sweets': ['Chips', 'Chocolate', 'Biscuits'],
+  'Household & Cleaning': ['Toilet paper', 'Washing powder', 'Dishwashing', 'Candles', 'Gas exchange', 'Paraffin', 'Matches'],
+  'Health & Beauty': ['Soap', 'Toothpaste', 'Pads', 'Vaseline', 'Roll on'],
+  'Baby': ['Nappies', 'Wipes', 'Purity', 'Cerelac'],
+  'Hair': ['Braids', 'Relaxer', 'Shampoo', 'Hair food'],
+  'Electrical & Hardware': ['Globes', 'Paint', 'Plug', 'Extension'],
+};
 
-// Order categories appear in (groceries first, "Other" last)
-const DISPLAY_ORDER = ['Food Cupboard','Bread & Bakery','Fridge & Freezer','Drinks','Snacks & Sweets','Household & Cleaning','Health & Beauty','Baby','Hair','Airtime & Data','Electrical & Hardware','Phone Accessories','Stationery','Pets & Animal Feed','Other'];
+const PAGE_SIZE = 40;
+const PREVIEW = document.documentElement.dataset.preview === 'yes';   // the look-only copy: never opens the shop's WhatsApp
 
-// ===== 2. STATE =====
-let products = [];        // [{ code, name, cat, price }]
-let categories = [];      // [{ name, icon }]
-let byCode = new Map();   // barcode → product (fast lookup)
-let catOrder = [];        // category indexes in display order
-let activeCat = -1;       // -1 = all categories
-let query = '';
-let shown = PAGE_SIZE;
-// barcode → qty. try/catch: some in-app browsers block storage, and the shop must still load.
-let cart; try { cart = new Map(JSON.parse(localStorage.getItem('wj-cart') || '[]')); } catch { cart = new Map(); }
+// ===== 1. STATE =====
+let products = [], categories = [], catOrder = [];
+let byCode = new Map();
+let view = { name: 'home', query: '', cat: -1 };
+let sort = 'best', shown = PAGE_SIZE, order = null;
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const list = (x) => Array.isArray(x) ? x : [];
+let cart = new Map(list(store.get('wj-cart', [])).filter(x => Array.isArray(x)));   // barcode → qty
+let asks = list(store.get('wj-asks', [])).filter(x => typeof x === 'string').slice(0, 10);   // things to look for that are not on the site
 
-// ===== 3. HELPERS =====
+// ===== 2. HELPERS =====
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const money = (n) => 'R' + n.toFixed(2);
-const saveCart = () => { try { localStorage.setItem('wj-cart', JSON.stringify([...cart])); } catch {} };
+const many = (n, one, more = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : more}`;
+const saveCart = () => { store.set('wj-cart', [...cart]); store.set('wj-asks', asks); };
+const slug = (s) => normalise(s).replace(/ /g, '-');
 
-function toast(msg) {
+let undo = null;
+function toast(msg, onUndo) {
   const t = $('#toast');
-  t.textContent = msg; t.hidden = false;
+  $('#toast-text').textContent = msg;
+  $('#toast-undo').hidden = !onUndo;
+  undo = onUndo || null;
+  t.classList.add('on');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.hidden = true), 1800);
+  toast.timer = setTimeout(() => t.classList.remove('on'), onUndo ? 6000 : 2200);
 }
 
-// ===== 4. LOAD PRODUCTS =====
+// ===== 3. LOAD =====
 async function init() {
-  // Fill shop details into the page
   fillShopDetails();
-  openDrawer(false);   // makes the closed basket unreachable by keyboard / screen readers
-
+  openDrawer(false);
+  renderStatus();
   let data;
   try {
-    const r = await fetch('products.json');
+    const r = await fetch('products.json?v=20261230');
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
   } catch {
-    const empty = $('#empty');
-    if (empty) { empty.hidden = false; empty.textContent = 'Could not load the products. Check your internet and refresh the page.'; }
+    $('#load-error').hidden = false;
     return;
   }
   categories = data.categories;
+  const hidden = new Set(SHOP.hideCodes || []);
+  // An aisle that is not sold online: keep only its real goods, in the aisle where they belong
+  const place = ([code, name, cat, price]) => {
+    const split = SHOP.splitAisle?.[categories[cat]?.name];
+    if (split) cat = categories.findIndex(c => c.name === split.find(([re]) => re.test(name))?.[1]);
+    return [code, name, cat, price];
+  };
   // Skip broken records, so one bad row can't take the whole shop down
-  const good = data.items.filter(([code, name, cat, price]) =>
-    code && name && categories[cat] && (price == null || Number.isFinite(price)));
-  products = good.map(([code, name, cat, price]) => ({
-    code, name, cat, price,
-    icon: productIcon(name, categories[cat].name),   // picture picked from the name (icons.js)
-    search: (name + ' ' + code).toLowerCase(),
-  }));
+  const good = data.items.map(place).filter(([code, name, cat, price]) =>
+    code && name && categories[cat] && (price == null || Number.isFinite(price)) && !hidden.has(code) && !(SHOP.hideNames || []).some(re => re.test(name)));
+  products = good.map(([code, name, cat, price]) => ({ code, name: (SHOP.rename || []).reduce((n, [from, to]) => n.replace(from, to), name), cat, price, catName: categories[cat].name }));
   const rank = (i) => { const r = DISPLAY_ORDER.indexOf(categories[i].name); return r < 0 ? 99 : r; };
-  products.sort((a, b) => rank(a.cat) - rank(b.cat) || a.name.localeCompare(b.name));
-  catOrder = categories.map((_, i) => i).sort((a, b) => rank(a) - rank(b));
-  products.forEach(p => byCode.set(p.code, p));
+  products.sort((a, b) => rank(a.cat) - rank(b.cat) || a.name.localeCompare(b.name, 'en', { numeric: true }));
+  catOrder = categories.map((_, i) => i).filter(i => products.some(p => p.cat === i)).sort((a, b) => rank(a) - rank(b));
+  indexProducts(products);
+  products.forEach(p => {
+    const t = TYPES.find(t => t.id === p.types[0]);
+    p.icon = t ? t.icon : productIcon(p.name, p.catName);
+    p.per = unitPrice(p);
+    byCode.set(p.code, p);
+  });
   // Keep only real products with a sensible quantity: a saved basket can be edited by hand
   cart = new Map([...cart].filter(([code, qty]) => byCode.has(code) && Number.isInteger(qty) && qty > 0 && qty <= 99));
 
-  renderQuickPicks();
-  renderCategories();
-  renderGrid();
+  renderEssentials();
+  renderPopular();
+  renderAisles();
+  renderLast();
   renderCart();
+  route();
 }
 
-// ===== 5. FILTER + SEARCH =====
-function filtered() {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return products.filter(p =>
-    (activeCat === -1 || p.cat === activeCat) &&
-    words.every(w => p.search.includes(w))
-  );
-}
-
-// ===== 6. RENDER: quick picks, category chips, product grid =====
-function renderQuickPicks() {
-  // Each tile shows how many products match, like a shelf label
-  $('#quick').innerHTML = QUICK_PICKS.map(q => {
-    const n = products.filter(p => p.search.includes(q.q)).length;
-    return `<button class="quick__item" data-q="${esc(q.q)}">${esc(q.label)}<small>${n.toLocaleString('en-US')} items</small></button>`;
+// ===== 4. HOME: essentials, aisles, last order =====
+function renderEssentials() {
+  $('#quick').innerHTML = ESSENTIALS.map(id => {
+    const t = TYPES.find(x => x.id === id);
+    const items = products.filter(p => p.types.includes(id));
+    if (!items.length) return '';
+    const prices = items.filter(p => p.price != null && !oddSize(p, id)).map(p => p.price);
+    return `<a class="tile" href="#find-${slug(t.say[0])}"><span class="tile__pic" aria-hidden="true">${t.icon}</span><b>${esc(t.label)}</b><small>${prices.length ? 'from ' + money(Math.min(...prices)) : 'price at till'}</small></a>`;
   }).join('');
 }
 
-function renderCategories() {
-  const counts = categories.map((_, i) => products.filter(p => p.cat === i).length);
-  const chip = (i, name, count) =>
-    `<button class="cat ${activeCat === i ? 'active' : ''}" data-cat="${i}" aria-pressed="${activeCat === i}">${esc(name)} <small>${count.toLocaleString('en-US')}<span class="sr-only"> items</span></small></button>`;
-  $('#cats').innerHTML =
-    chip(-1, 'All', products.length) +
-    catOrder.map(i => counts[i] ? chip(i, categories[i].name, counts[i]) : '').join('');
+function renderPopular() {
+  const items = (SHOP.popular || []).map(c => byCode.get(c)).filter(Boolean);
+  $('#popular-box').hidden = !items.length;
+  $('#popular').innerHTML = items.map(card).join('');
+}
+
+function renderAisles() {
+  $('#aisles').innerHTML = catOrder.map(i => {
+    const n = products.filter(p => p.cat === i).length;
+    return `<a class="aisle" href="#aisle-${slug(categories[i].name)}"><span aria-hidden="true">${CATEGORY_ICONS[categories[i].name] || '🛒'}</span><b>${esc(categories[i].name)}</b><small>${many(n, 'item')}</small></a>`;
+  }).join('');
+}
+
+function lastOrder() {
+  const l = store.get('wj-last', null);
+  if (!l || !Array.isArray(l.items)) return null;
+  const items = l.items.filter(x => Array.isArray(x) && byCode.has(x[0]) && Number.isInteger(x[1]) && x[1] > 0 && x[1] <= 99);
+  return items.length ? { ref: String(l.ref || ''), items } : null;
+}
+function renderLast() {
+  const l = lastOrder(), wait = store.get('wj-wait', null);
+  $('#wait').hidden = !wait || !cart.size;
+  if (wait) $('#wait-ref').textContent = String(wait).slice(0, 20);
+  $('#again').hidden = !l || cart.size > 0;
+  if (!l) return;
+  $('#again-list').textContent = l.items.slice(0, 4).map(([c]) => byCode.get(c).name).join(', ') + (l.items.length > 4 ? ` and ${l.items.length - 4} more` : '');
+}
+
+// ===== 5. RESULTS: one search or one aisle =====
+function currentList() {
+  if (view.name === 'aisle') return { items: products.filter(p => p.cat === view.cat), also: [], type: null, corrected: '' };
+  return searchProducts(products, view.query);
+}
+let result = { items: [], also: [] };
+
+function sorted(items) {
+  if (sort === 'low') return [...items].sort((a, b) => (a.price ?? 1e9) - (b.price ?? 1e9));
+  if (sort === 'unit') return [...items].sort((a, b) => (a.per?.value ?? 1e9) - (b.per?.value ?? 1e9));
+  const t = result.type?.id;
+  return t ? [...items.filter(p => !oddSize(p, t)), ...items.filter(p => oddSize(p, t))] : items;
+}
+
+function renderResults(keepSort) {
+  result = currentList();
+  const { items, also, type, corrected } = result;
+  const units = items.filter(p => p.per).length;
+  if (!keepSort) sort = 'best';
+  if (sort === 'unit' && units < 3) sort = 'best';
+  $('#sort').querySelector('[value=unit]').hidden = $('#sort').querySelector('[value=unit]').disabled = units < 3;
+  $('#sort').value = sort;
+  $('#sort-box').hidden = items.length < 3;
+  const title = view.name === 'aisle' ? categories[view.cat].name : (type && normalise(view.query).split(' ').length <= 2 && !/\d/.test(view.query) ? type.label : `“${view.query}”`);
+  $('#results-title').textContent = title;
+  $('#results-count').textContent = items.length ? many(items.length, 'item') : '';
+  $('#corrected').hidden = !corrected;
+  $('#corrected').textContent = corrected ? `Showing results for “${corrected}”.` : '';
+  const cuts = view.name === 'aisle' ? SHORTCUTS[categories[view.cat].name] || [] : [];
+  $('#shortcuts').innerHTML = cuts.map(c => `<a class="chip" href="#find-${slug(c)}">${esc(c)}</a>`).join('');
+  $('#shortcuts').hidden = !cuts.length;
+
+  const top = sorted(items);
+  $('#grid').innerHTML = top.slice(0, shown).map(card).join('');
+  const rest = also.slice(0, Math.max(0, Math.min(shown - top.length, 24)));
+  $('#also').hidden = !rest.length;
+  $('#also-title').textContent = `Also has “${view.query}” in the name`;
+  $('#also-grid').innerHTML = rest.map(card).join('');
+  $('#more').hidden = top.length <= shown;
+  $('#more').textContent = `Show ${Math.min(PAGE_SIZE, top.length - shown)} more`;
+
+  const none = !items.length && !also.length;
+  const instore = !items.length && type && (SHOP.notOnline || {})[type.id];   // known, but not sold on the website
+  $('#ask').hidden = !!instore;
+  $('#none').hidden = view.name !== 'find' || (!none && top.length > shown);
+  $('#none-title').textContent = instore ? instore[0] : none ? `“${view.query}” isn't on the site` : `Not what you were looking for?`;
+  $('#none-text').textContent = instore ? instore[1] : none ? 'The shop may still have it. Add it to your order and they will check the shelf.' : `Add “${view.query}” to your order as a question, and the shop will check.`;
+  const asked = asks.includes(view.query.trim().slice(0, 60));
+  $('#ask').textContent = asked ? 'Added to your order' : 'Ask the shop to check';
+  $('#ask').disabled = asked;
 }
 
 // +/− buttons with labels that say which product they change (for screen readers)
 function stepper(p, qty) {
   const n = esc(p.name);
-  return `<div class="stepper"><button data-dec="${esc(p.code)}" aria-label="Remove one ${n}">−</button><span aria-label="${qty} in basket">${qty}</span><button data-inc="${esc(p.code)}" aria-label="Add one more ${n}">+</button></div>`;
+  return `<div class="stepper"><button type="button" data-dec="${esc(p.code)}" aria-label="Remove one ${n}">−</button><span aria-label="${qty} in basket">${qty}</span><button type="button" data-inc="${esc(p.code)}" aria-label="Add one more ${n}">+</button></div>`;
 }
-function cardControls(p) {
+const cardControls = (p) => {
   const qty = cart.get(p.code) || 0;
-  return qty ? stepper(p, qty) : `<button class="add" data-inc="${esc(p.code)}" aria-label="Add ${esc(p.name)} to basket">Add</button>`;
+  return qty ? stepper(p, qty) : `<button type="button" class="add" data-inc="${esc(p.code)}" aria-label="Add ${esc(p.name)} to basket">Add</button>`;
+};
+function card(p) {
+  return `<article class="card" data-code="${esc(p.code)}">
+    <span class="pic" aria-hidden="true">${p.icon}</span>
+    <h3 class="card__name">${esc(p.name)}</h3>
+    <p class="card__price">${p.price != null ? `<strong>${money(p.price)}</strong>` : 'Price at till'}${p.per ? ` <small>${money(p.per.value)} per ${p.per.unit}</small>` : ''}</p>
+    <span class="ctrl">${cardControls(p)}</span>
+  </article>`;
 }
-
-function renderGrid() {
-  const list = filtered();
-  const cat = categories[activeCat];
-  $('#results-title').textContent = query ? `Results for “${query}”` : (cat ? cat.name : 'All products');
-  $('#results-count').textContent = `${list.length.toLocaleString('en-US')} items`;
-  $('#empty').hidden = list.length > 0;
-
-  $('#grid').innerHTML = list.slice(0, shown).map(p => {
-    const c = categories[p.cat];
-    return `
-      <article class="card" data-code="${esc(p.code)}">
-        <div class="card__img">${productVisual(p)}</div>
-        <span class="card__cat">${esc(c.name)}</span>
-        <h3 class="card__name">${esc(p.name)}</h3>
-        <div class="card__foot">
-          <span class="card__price">${p.price != null ? `<strong>${money(p.price)}</strong>` : 'Price at till'}</span>
-          <span class="ctrl">${cardControls(p)}</span>
-        </div>
-      </article>`;
-  }).join('');
-
-  $('#more').hidden = list.length <= shown;
-}
-
-// Easy-to-recognise picture for the product (picked from its name in icons.js)
-function productVisual(p) {
-  return `<span class="pic" aria-hidden="true">${p.icon}</span>`;
-}
-
-// Update just one card's +/− buttons (faster than redrawing the whole grid)
 function refreshCard(code) {
-  const ctrl = document.querySelector(`.card[data-code="${code}"] .ctrl`);
-  if (ctrl) ctrl.innerHTML = cardControls(byCode.get(code));
+  document.querySelectorAll(`.card[data-code="${CSS.escape(code)}"] .ctrl`).forEach(c => (c.innerHTML = cardControls(byCode.get(code))));
 }
+
+// ===== 6. WHERE AM I: the phone's Back button works like the customer expects =====
+const STEPS = ['basket', 'collect', 'send'];
+let baseHash = '', entered = false;
+function readHash() { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } }
+
+function route() {
+  const h = readHash();
+  if (STEPS.includes(h)) {
+    if (h === 'send' && !order) return go('basket', true);
+    if (h !== 'basket' && !cart.size && !asks.length) return go('basket', true);
+    showStep(h); openDrawer(true);
+    return;
+  }
+  openDrawer(false);
+  entered = false;
+  baseHash = h;
+  let next = { name: 'home', query: '', cat: -1 };
+  if (h.startsWith('find-') && h.length > 5) {
+    const q = h.slice(5).replace(/-/g, ' ');
+    const typed = $('#search').value.trim();
+    next = { name: 'find', query: typed && slug(typed) === h.slice(5) ? typed : q, cat: -1 };
+  } else if (h.startsWith('aisle-')) {
+    const cat = categories.findIndex(c => slug(c.name) === h.slice(6));
+    if (cat >= 0) next = { name: 'aisle', query: '', cat };
+  }
+  const same = next.name === view.name && next.query === view.query && next.cat === view.cat;
+  view = next;
+  if (!same) shown = PAGE_SIZE;
+  if (document.activeElement !== $('#search')) $('#search').value = view.query;
+  $('#clear').hidden = !$('#search').value;
+  $('#home').hidden = view.name !== 'home';
+  $('#results').hidden = view.name === 'home';
+  if (view.name !== 'home') {
+    if (!same || !$('#grid').children.length) renderResults();
+    if (!same) toResults();
+  } else if (!same) { renderLast(); window.scrollTo(0, 0); }
+}
+function toResults() {
+  const y = $('#results').getBoundingClientRect().top + window.scrollY - $('#bar').offsetHeight - 8;
+  window.scrollTo(0, Math.max(0, y));
+}
+function go(hash, replace) {
+  if (readHash() === hash) return route();
+  if (replace) { try { history.replaceState(null, '', '#' + hash); return route(); } catch {} }
+  location.hash = hash;
+}
+window.addEventListener('hashchange', route);
 
 // ===== 7. BASKET =====
-function changeQty(code, delta) {
-  const qty = (cart.get(code) || 0) + delta;
-  if (qty <= 0) cart.delete(code); else cart.set(code, Math.min(qty, 99));
+function changeQty(code, delta, from) {
+  const p = byCode.get(code);
+  if (!p) return;
+  const before = cart.get(code) || 0, qty = before + delta;
+  if (qty <= 0) return removeItem(code);
+  cart.set(code, Math.min(qty, 99));
   saveCart();
   refreshCard(code);
-  renderCart();
-  if (delta > 0) {
-    $('#cart-btn').classList.remove('bump'); void $('#cart-btn').offsetWidth; $('#cart-btn').classList.add('bump');
-    if (qty === 1) toast('Added to basket');
-  }
+  renderCart(delta > 0);
+  if (delta > 0 && from) arc(from, barShows() ? $('#bar2-pic') : $('#cart-btn'), p.icon);
 }
 
-function renderCart() {
-  const count = [...cart.values()].reduce((a, b) => a + b, 0);
-  $('#cart-count').textContent = count;
-  $('#cart-empty').hidden = cart.size > 0;
-  $('#checkout').hidden = cart.size === 0;
-  renderCutoff();
-  $('#cart-items').innerHTML = [...cart].map(([code, qty]) => {
-    const p = byCode.get(code);
-    const each = p.price != null ? `${money(p.price)} each` : 'Price at till';
-    return `
-      <div class="cart-row">
-        <div class="cart-row__icon">${productVisual(p)}</div>
-        <div class="cart-row__name">${esc(p.name)}<small>${each}</small></div>
-        ${stepper(p, qty)}
-      </div>`;
-  }).join('');
-  const t = cartTotal();
-  $('#cart-total').hidden = cart.size === 0;
-  $('#cart-total').innerHTML = `<span>Estimated total</span><strong>${money(t.sum)}</strong>` +
-    (t.unpriced ? `<small>Plus ${t.unpriced} item${t.unpriced > 1 ? 's' : ''} priced at the till.</small>` : '') +
-    `<small>Final prices are confirmed at the till.</small>`;
+// Taking something out can always be undone, and it goes back to the same place in the list
+function removeItem(code) {
+  const saved = [...cart], p = byCode.get(code), gone = cart.get(code);
+  if (!gone) return;
+  const box = $('#cart-items');
+  cart.delete(code); saveCart(); refreshCard(code);
+  flip(box, 'row', () => renderCart(false));
+  toast(`Removed ${p.name}`, () => {
+    const now = new Map(cart);
+    // Rebuild in the old order, keeping anything added since
+    cart = new Map(saved.map(([c, q]) => [c, c === code ? gone : now.get(c)]).filter(([, q]) => q));
+    now.forEach((q, c) => { if (!cart.has(c)) cart.set(c, q); });
+    saveCart(); refreshCard(code);
+    flip(box, 'row', () => renderCart(true), code);
+  });
 }
 
-// Sum of known prices; items without a price are counted separately
 function cartTotal() {
-  let sum = 0, unpriced = 0;
+  let sum = 0, unpriced = 0, count = 0;
   for (const [code, qty] of cart) {
     const p = byCode.get(code);
+    count += qty;
     if (p.price != null) sum += p.price * qty; else unpriced += qty;
   }
-  return { sum, unpriced };
+  return { sum, unpriced, count };
 }
 
+function renderCart(up = true) {
+  const t = cartTotal(), any = cart.size > 0 || asks.length > 0;
+  $('#cart-count').textContent = t.count;
+  $('#bar2').classList.toggle('on', any);
+  document.body.classList.toggle('has-bar', any);
+  $('#bar2-count').textContent = t.count ? many(t.count, 'item') : many(asks.length, 'question');
+  roll($('#bar2-total'), money(t.sum), up);
+  $('#cart-empty').hidden = any;
+  $('#basket-foot').hidden = !any;
+  $('#cart-items').innerHTML = [...cart].map(([code, qty]) => {
+    const p = byCode.get(code);
+    return `<div class="cart-row" data-row="${esc(code)}">
+      <span class="pic" aria-hidden="true">${p.icon}</span>
+      <div class="cart-row__name">${esc(p.name)}<small>${p.price != null ? (qty > 1 ? `${money(p.price)} each · <b>${money(p.price * qty)}</b>` : money(p.price)) : 'Price at till'}</small></div>
+      ${stepper(p, qty)}
+    </div>`;
+  }).join('');
+  $('#asks').hidden = !asks.length;
+  $('#asks-list').innerHTML = asks.map((a, i) => `<li><span>${esc(a)}</span><button type="button" data-unask="${i}" aria-label="Remove ${esc(a)}">Remove</button></li>`).join('');
+  roll($('#cart-total'), money(t.sum), up);
+  $('#cart-unpriced').hidden = !t.unpriced;
+  $('#cart-unpriced').textContent = t.unpriced ? `Plus ${many(t.unpriced, 'item')} priced at the till.` : '';
+  $('#collect-total').textContent = `${many(t.count, 'item')} · about ${money(t.sum)}`;
+  renderStatus();
+  if (view.name === 'home') renderLast();
+}
+
+const barShows = () => $('#bar2').classList.contains('on') && getComputedStyle($('#bar2')).display !== 'none';
 function openDrawer(open) {
-  const wasOpen = $('#drawer').classList.contains('open');
-  $('#drawer').classList.toggle('open', open);
-  $('#drawer').setAttribute('aria-hidden', !open);
-  $('#drawer').inert = !open;                     // closed basket can't be tabbed into
+  const d = $('#drawer'), wasOpen = d.classList.contains('open');
+  d.classList.toggle('open', open);
+  d.setAttribute('aria-hidden', !open);
+  d.inert = !open;                                 // a closed basket can't be tabbed into
   $('#cart-btn').setAttribute('aria-expanded', open);
   $('#overlay').hidden = !open;
   document.body.style.overflow = open ? 'hidden' : '';
-  if (open) $('#close-drawer').focus();
-  else if (wasOpen) $('#cart-btn').focus();       // put keyboard focus back where it was
+  if (open && !wasOpen) $('#close-drawer').focus({ preventScroll: true });
+  else if (!open && wasOpen) (barShows() ? $('#bar2') : $('#cart-btn')).focus({ preventScroll: true });
+}
+// Steps slide in from the right going forward and from the left going back
+let step = 'basket';
+function showStep(name) {
+  const all = [...STEPS, 'done'], back = all.indexOf(name) < all.indexOf(step);
+  document.querySelectorAll('[data-step]').forEach(s => {
+    const on = s.dataset.step === name;
+    s.hidden = !on;
+    if (on && name !== step) { s.classList.remove('from-left', 'from-right'); void s.offsetWidth; s.classList.add(back ? 'from-left' : 'from-right'); }
+  });
+  const changed = name !== step;
+  step = name;
+  $('#drawer-title').textContent = { basket: 'Your basket', collect: 'Choose your pickup time', send: 'Send your order', done: 'Order sent' }[name];
+  $('#back-step').hidden = !(name === 'collect' || name === 'send');
+  $('#drawer').scrollTop = 0;
+  if (changed && $('#drawer').classList.contains('open')) $('#drawer-title').focus({ preventScroll: true });
+  if (name === 'collect') { renderTimes(); if (!$('#name').value) $('#name').value = String(store.get('wj-name', '') || '').slice(0, 60); }
+}
+function openBasket() { entered = true; go('basket'); }
+function closeBasket() {
+  const depth = STEPS.indexOf(readHash()) + 1;
+  if (entered && depth > 0) {
+    history.go(-depth);
+    setTimeout(() => { if (STEPS.includes(readHash())) go(baseHash, true); }, 350);   // some in-app browsers ignore history.go
+  } else go(baseHash, true);
 }
 
-// ===== 8. ORDER CUT-OFF (same-day collection only) =====
-// Uses shop time (South Africa), whatever the customer's phone is set to.
+// ===== 8. TIMES: same-day collection, in shop time (South Africa) whatever the phone is set to =====
 function shopNow() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg',
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(new Date()).map(x => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, mins: +p.hour * 60 + +p.minute };
+  const mins = PREVIEW && store.get('wj-preview-ten', false) ? 600 : +p.hour * 60 + +p.minute;   // the look-only copy can pretend it's 10:00
+  return { date: `${p.year}-${p.month}-${p.day}`, mins };
 }
 const toMins = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 const toTime = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
@@ -230,161 +391,191 @@ const toTime = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${St
 function orderStatus() {
   const now = shopNow();
   const holiday = SHOP.publicHolidays.includes(now.date);
-  const lastOrder = toMins(holiday ? SHOP.holidayClose : SHOP.close) - SHOP.lastOrderMins;
-  return { open: now.mins < lastOrder, lastOrder: toTime(lastOrder), holiday };
+  const close = toMins(holiday ? SHOP.holidayClose : SHOP.close), last = close - SHOP.lastOrderMins;
+  return { ordering: now.mins < last, shopOpen: now.mins >= toMins(SHOP.open) && now.mins < close, last: toTime(last), holiday, close };
 }
 
-function renderCutoff() {
-  const s = orderStatus();
-  $('#order-cutoff').innerHTML = s.open
-    ? `Order before <strong>${s.lastOrder}</strong> to collect today${s.holiday ? ' (public holiday hours)' : ''}.`
-    : `<strong>Online orders are closed for today</strong> (last orders ${s.lastOrder}). Your basket is saved. Send it from 08:00 tomorrow, or visit the shop.`;
-  $('#order-cutoff').classList.toggle('cutoff--closed', !s.open);
-  $('#checkout button[type=submit]').disabled = !s.open;
-  renderCollectTime();
+function renderStatus() {
+  const s = orderStatus(), hol = s.holiday ? ' (public holiday hours)' : '';
+  const line = s.ordering ? `Order by <b>${s.last}</b> to collect today${hol}` : `Online orders are closed for today. Fill your basket now and send it from <b>${SHOP.open}</b> tomorrow`;
+  $('#status').className = 'status ' + (s.ordering ? 'status--on' : 'status--off');
+  $('#status-text').innerHTML = (s.shopOpen ? 'Shop open now. ' : s.ordering ? `Shop opens at ${SHOP.open}. ` : '') + line + '.';
+  $('#closed').hidden = s.ordering;
+  $('#closed-text').textContent = `Online orders are closed for today (last orders ${s.last}). Your basket is saved on this phone. Send it from ${SHOP.open} tomorrow, or visit the shop.`;
+  $('#to-collect').hidden = !s.ordering;
+  if (step === 'collect') renderTimes();
 }
-setInterval(renderCutoff, 60_000);
+setInterval(renderStatus, 60_000);
 
-// ===== COLLECTION TIME (clock) =====
 // Earliest: now + packing time, rounded up to 5 min, not before opening. Latest: closing time.
 function collectWindow() {
-  const now = shopNow();
-  const holiday = SHOP.publicHolidays.includes(now.date);
-  const earliest = Math.max(toMins(SHOP.open), Math.ceil((now.mins + SHOP.packMins) / 5) * 5);
-  return { earliest, latest: toMins(holiday ? SHOP.holidayClose : SHOP.close) };
+  const now = shopNow(), s = orderStatus();
+  return { earliest: Math.max(toMins(SHOP.open), Math.ceil((now.mins + SHOP.packMins) / 5) * 5), latest: s.close };
 }
-
-function renderCollectTime() {
-  const input = $('#collect-time');
-  const w = collectWindow();
-  input.min = toTime(w.earliest);
-  input.max = toTime(w.latest);
-  // Pre-fill the earliest time, and move a chosen time forward if it has become too early
-  if (!input.value || toMins(input.value) < w.earliest) input.value = toTime(Math.min(w.earliest, w.latest));
-  checkCollectTime();
+// Only times the shop can really do are offered, so nobody can pick a wrong one
+function renderTimes() {
+  const sel = $('#when'), w = collectWindow(), had = sel.value;
+  const times = [w.earliest];
+  for (let t = Math.ceil((w.earliest + 1) / 15) * 15; t <= w.latest; t += 15) times.push(t);
+  const usable = times.filter(t => t <= w.latest);
+  const html = usable.map((t, i) => `<option value="${toTime(t)}">${i ? toTime(t) : `As soon as it's ready, about ${toTime(t)}`}</option>`).join('');
+  if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+  const chosen = usable.map(toTime).includes(had);
+  sel.value = chosen ? had : toTime(usable[0] ?? w.latest);
+  const from = toMins(sel.value || toTime(w.latest));
+  $('#when-hint').textContent = `Pick up between ${toTime(from)} and ${toTime(Math.min(from + SHOP.collectWindowMins, w.latest))}. After that, items may go back on the shelf.`;
+  return chosen || !had;
 }
+$('#when').addEventListener('change', renderTimes);
 
-function checkCollectTime() {
-  const input = $('#collect-time');
-  const w = collectWindow();
-  const t = input.value ? toMins(input.value) : NaN;
-  let msg = '';
-  if (isNaN(t)) msg = 'Choose a collection time.';
-  else if (t < w.earliest) msg = `The earliest we can have it ready is ${toTime(w.earliest)}.`;
-  else if (t > w.latest) msg = `The shop closes at ${toTime(w.latest)}. Choose an earlier time.`;
-  input.setCustomValidity(msg);
-  $('#collect-hint').textContent = msg ||
-    `Ready from ${toTime(w.earliest)}. Collect between ${input.value} and ${toTime(Math.min(t + SHOP.collectWindowMins, w.latest))}.`;
-  $('#collect-hint').classList.toggle('collect-hint--error', !!msg);
-}
-$('#collect-time').addEventListener('input', checkCollectTime);
-
-// ===== 9. SEND ORDER =====
+// ===== 9. SEND THE ORDER =====
 function makeOrderRef() {
-  const d = new Date();
-  const day = String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-  return `${SHOP.orderPrefix}-${day}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const [, m, d] = shopNow().date.split('-');
+  return `${SHOP.orderPrefix}-${m}${d}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
+const SWAPS = { ask: 'WhatsApp me first', similar: 'A similar item is fine', leave: 'Leave it out' };
 
-function buildOrderMessage(ref, form) {
-  const lines = [...cart].map(([code, qty], i) => {
+function buildOrderMessage(o) {
+  const lines = o.items.map(([code, qty], i) => {
     const p = byCode.get(code);
-    const price = p.price != null ? ` = ${money(p.price * qty)}` : ' (price at till)';
-    return `${i + 1}. ${p.name} × ${qty}${price}  [${code}]`;
+    return `${i + 1}. ${p.name} × ${qty}${p.price != null ? ` = ${money(p.price * qty)}` : ' (price at till)'}  [${code}]`;
   });
-  const totalItems = [...cart.values()].reduce((a, b) => a + b, 0);
-  const t = cartTotal();
   return [
-    `🛒 *NEW ORDER ${ref}*`,
-    `Name: ${form.name}`,          // no phone field: the shop already sees the WhatsApp number (POPIA: collect only what's needed)
-    `Collect today at: ${form.when} (please confirm; held for 1 hour)`,
+    `🛒 *NEW ORDER ${o.ref}*`,
+    `Name: ${o.name}`,          // no phone field: the shop already sees the WhatsApp number (POPIA: collect only what's needed)
+    `*Pickup time: ${o.when} today* (please confirm; held for 1 hour)`,
     '',
     ...lines,
+    o.asks.length ? `${lines.length ? '\n' : ''}Please also check if you have: ${o.asks.join(', ')}` : null,
     '',
-    `Total items: ${totalItems}`,
-    `Estimated total: ${money(t.sum)}${t.unpriced ? ` + ${t.unpriced} item(s) priced at till` : ''}`,
+    `Total items: ${o.total.count}`,
+    `Estimated total: ${money(o.total.sum)}${o.total.unpriced ? ` + ${o.total.unpriced} item(s) priced at till` : ''}`,
+    `If something is out of stock: ${SWAPS[o.swap]}`,
     `💵 Customer pays on collection.`,
-    form.notes ? `Customer's note: ${form.notes}` : null,   // last and on one line, so it can't pass for order lines
+    o.notes ? `Customer's note: ${o.notes}` : null,   // last and on one line, so it can't pass for order lines
   ].filter(l => l !== null).join('\n');
 }
 
-$('#checkout').addEventListener('submit', (e) => {
+function fieldError(input, box, msg) {
+  $(box).textContent = msg; $(box).hidden = !msg;
+  if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+}
+$('#collect-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  renderCutoff();
-  if (!orderStatus().open) return;   // page was left open past the cut-off
-  checkCollectTime();
-  if (!e.target.reportValidity()) return;   // collection time too early or after closing
-  const form = Object.fromEntries(new FormData(e.target));
-  form.name = form.name.replace(/\s+/g, ' ').trim().slice(0, 60);
-  form.notes = (form.notes || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-  const ref = makeOrderRef();
-  const message = buildOrderMessage(ref, form);
-
-  // The customer taps a real link to open WhatsApp. Phones and in-app browsers
-  // often block WhatsApp opening by itself (pop-up blockers), so we never rely on that.
-  $('#wa-link').hidden = !SHOP.whatsapp;
-  if (SHOP.whatsapp) {
-    $('#wa-link').href = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(message)}`;
-    $('#wa-number').textContent = SHOP.whatsappDisplay || '+' + SHOP.whatsapp;
-    $('#demo-note').hidden = true;
-  } else {
-    // Demo mode: no shop number set yet, so show what the shop would receive
-    $('#demo-note').hidden = false;
-    $('#demo-note').innerHTML = `<b>Demo mode:</b> no shop WhatsApp number set yet. The shop would receive:<br><pre style="text-align:left;white-space:pre-wrap;margin-top:.5rem;font-size:.78rem">${esc(message)}</pre>`;
-  }
-
-  $('#order-ref').textContent = ref;
-  openDrawer(false);
-  $('#confirm').hidden = false;
-  (SHOP.whatsapp ? $('#wa-link') : $('#confirm-ok')).focus();
+  renderStatus();
+  if (!orderStatus().ordering) return go('basket');      // the page was left open past the cut-off
+  if (!renderTimes()) { $('#when-hint').textContent = `That time has passed, so we moved it to ${$('#when').value}. Check it and press the button again.`; $('#when').focus(); return; }
+  const f = new FormData(e.target), clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const name = clean(f.get('name'), 60);
+  fieldError($('#name'), '#name-error', name ? '' : 'Type your name, so the shop knows whose order it is.');
+  fieldError($('#consent'), '#consent-error', $('#consent').checked ? '' : 'Tick this box so the shop may use your name and order to pack it.');
+  if (!name) return $('#name').focus();
+  if (!$('#consent').checked) return $('#consent').focus();
+  store.set('wj-name', name);
+  // Lines go out aisle by aisle, so the shop can pack in one walk
+  const items = [...cart].sort((a, b) => products.indexOf(byCode.get(a[0])) - products.indexOf(byCode.get(b[0])));
+  order = { ref: order?.sent ? makeOrderRef() : order?.ref || makeOrderRef(), name, when: $('#when').value, swap: f.get('swap') in SWAPS ? f.get('swap') : 'ask', notes: clean(f.get('notes'), 300), items, asks: [...asks], total: cartTotal() };
+  renderSend();
+  go('send');
 });
 
-// Basket empties only once the customer actually opens WhatsApp to send it
-$('#wa-link').addEventListener('click', () => {
+function renderSend() {
+  const o = order, message = buildOrderMessage(o);
+  $('#slip-ref').textContent = o.ref;
+  $('#slip-when').textContent = o.when;
+  $('#slip-items').innerHTML = o.items.map(([c, q]) => `<li><span>${esc(byCode.get(c).name)}</span><span>×${q}</span></li>`).join('') + o.asks.map(a => `<li><span>${esc(a)}</span><span>check</span></li>`).join('');
+  $('#slip-total').textContent = 'about ' + money(o.total.sum);
+  $('#sent-ask').hidden = true;
+  $('#wa-link').textContent = 'Open WhatsApp to send';
+  if (PREVIEW) { $('#preview-message').textContent = message; $('#wa-link').href = '#send'; $('#wa-link').removeAttribute('target'); }
+  else $('#wa-link').href = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(message)}`;
+}
+
+// The basket stays full until the customer says the message really went.
+// Opening WhatsApp is not the same as pressing send there.
+$('#wa-link').addEventListener('click', (e) => {
+  if (PREVIEW) { e.preventDefault(); $('#preview-box').hidden = false; }
+  store.set('wj-wait', order.ref);
+  $('#sent-ask').hidden = false;
+  $('#wa-link').textContent = 'Open WhatsApp again';
+  setTimeout(() => $('#sent-ask').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), 60);
+});
+function markSent(ref) {
+  const items = order?.items || [...cart];
+  if (items.length) store.set('wj-last', { ref, items });
+  store.set('wj-wait', null);
   const codes = [...cart.keys()];
-  cart.clear(); saveCart(); renderCart(); codes.forEach(refreshCard);
-  $('#checkout').reset();
-  renderCollectTime();
-  $('#confirm-ok').textContent = 'Done';
+  cart.clear(); asks = []; saveCart(); codes.forEach(refreshCard); renderCart(false);
+  if (order) order.sent = true;
+}
+$('#sent-yes').addEventListener('click', () => {
+  $('#done-ref').textContent = order.ref; $('#done-when').textContent = order.when;
+  markSent(order.ref);
+  $('#collect-form').querySelector('[name=notes]').value = ''; $('#consent').checked = false;
+  showStep('done');
+  try { history.replaceState(null, '', '#basket'); } catch {}
 });
+$('#wait-yes').addEventListener('click', () => { markSent(String(store.get('wj-wait', ''))); renderLast(); toast('Order cleared. See you in the shop.'); });
+$('#wait-no').addEventListener('click', () => { store.set('wj-wait', null); renderLast(); openBasket(); });
 
-// ===== 9. EVENTS =====
+// ===== 10. EVENTS =====
 let searchTimer;
 $('#search').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
+  $('#clear').hidden = !e.target.value;
   searchTimer = setTimeout(() => {
-    query = e.target.value.trim();
-    shown = PAGE_SIZE;
-    if (query) { activeCat = -1; renderCategories(); }
-    renderGrid();
-    if (query) $('#shop').scrollIntoView({ behavior: 'smooth' });
-  }, 250);
+    const q = e.target.value.trim(), h = slug(q);
+    if (h.length < 2) { if (!q) go('', view.name === 'find'); return; }
+    go('find-' + h, view.name === 'find');               // typing on doesn't fill up the Back button
+  }, 160);
 });
+$('#search-form').addEventListener('submit', (e) => { e.preventDefault(); $('#search').blur(); });
+$('#clear').addEventListener('click', () => { $('#search').value = ''; $('#clear').hidden = true; $('#search').focus(); go('', true); });
 
 document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#find-"], a[href^="#aisle-"]');
+  if (link) $('#search').blur();
   const t = e.target.closest('button');
   if (!t) return;
-  if (t.dataset.inc) changeQty(t.dataset.inc, +1);
-  else if (t.dataset.dec) changeQty(t.dataset.dec, -1);
-  else if (t.dataset.cat) {
-    activeCat = Number(t.dataset.cat); query = ''; $('#search').value = ''; shown = PAGE_SIZE;
-    renderCategories(); renderGrid();
-  } else if (t.dataset.q) {
-    $('#search').value = t.dataset.q; query = t.dataset.q; activeCat = -1; shown = PAGE_SIZE;
-    renderCategories(); renderGrid(); $('#shop').scrollIntoView({ behavior: 'smooth' });
-  }
+  if (t.dataset.inc) { const c = t.closest('.card'); changeQty(t.dataset.inc, +1, c && c.querySelector('.pic')); refocus(t, 'inc'); }
+  else if (t.dataset.dec) { changeQty(t.dataset.dec, -1); refocus(t, 'dec'); }
+  else if (t.dataset.unask) { asks.splice(+t.dataset.unask, 1); saveCart(); renderCart(false); }
 });
+// The buttons are redrawn after each tap: keep keyboard focus on the same one
+function refocus(t, kind) {
+  if (t.isConnected) return;
+  const code = CSS.escape(t.dataset[kind]);
+  const root = $('#drawer').classList.contains('open') ? '#drawer ' : 'main ';
+  const seen = (q) => [...document.querySelectorAll(root + q)].find(b => !b.closest('[hidden]'));   // the same item can also sit on the hidden page
+  const next = seen(`[data-${kind}="${code}"]`) || seen(`[data-inc="${code}"]`);
+  if (next) next.focus({ preventScroll: true });
+}
 
-$('#more').addEventListener('click', () => { shown += PAGE_SIZE; renderGrid(); });
-$('#cart-btn').addEventListener('click', () => openDrawer(true));
-$('#close-drawer').addEventListener('click', () => openDrawer(false));
-$('#overlay').addEventListener('click', () => openDrawer(false));
-$('#confirm-ok').addEventListener('click', () => ($('#confirm').hidden = true));
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  if ($('#drawer').classList.contains('open')) openDrawer(false);
-  $('#confirm').hidden = true;
+$('#more').addEventListener('click', () => { const from = shown; shown += PAGE_SIZE; renderResults(true); $('#grid').children[from]?.querySelector('button')?.focus({ preventScroll: true }); });
+$('#sort').addEventListener('change', (e) => { sort = e.target.value; shown = PAGE_SIZE; renderResults(true); });
+$('#home-link').addEventListener('click', (e) => { e.preventDefault(); go('home'); window.scrollTo(0, 0); });
+$('#to-home').addEventListener('click', () => go('home'));
+$('#cart-btn').addEventListener('click', openBasket);
+$('#bar2').addEventListener('click', openBasket);
+$('#close-drawer').addEventListener('click', closeBasket);
+$('#overlay').addEventListener('click', closeBasket);
+$('#back-step').addEventListener('click', () => entered ? history.back() : go(step === 'send' ? 'collect' : 'basket', true));
+$('#to-collect').addEventListener('click', () => go('collect'));
+$('#keep-shopping').addEventListener('click', closeBasket);
+$('#done-close').addEventListener('click', () => { step = 'basket'; entered = false; baseHash = 'home'; go('home', true); showStep('basket'); });
+$('#toast-undo').addEventListener('click', () => { const u = undo; undo = null; $('#toast').classList.remove('on'); u && u(); });
+$('#ask').addEventListener('click', () => {
+  const q = view.query.replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (q && !asks.includes(q) && asks.length < 10) { asks.push(q); saveCart(); renderCart(); renderResults(true); toast('Added. The shop will check when they get your order.'); }
 });
+$('#again-btn').addEventListener('click', () => {
+  const l = lastOrder(); if (!l) return;
+  l.items.forEach(([c, q]) => cart.set(c, q)); saveCart(); renderCart(); renderLast();
+  toast(`Added ${many(l.items.length, 'product')} at today's prices`, () => { l.items.forEach(([c]) => cart.delete(c)); saveCart(); renderCart(false); renderLast(); });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#drawer').classList.contains('open')) closeBasket(); });
+
+if (PREVIEW) $('#pretend')?.addEventListener('click', () => { store.set('wj-preview-ten', !store.get('wj-preview-ten', false)); renderStatus(); $('#pretend').textContent = store.get('wj-preview-ten', false) ? 'Use the real time' : "Pretend it's 10:00"; });
 
 // Google Maps only loads when the customer asks for it (Google may set cookies)
 $('#load-map')?.addEventListener('click', () => {

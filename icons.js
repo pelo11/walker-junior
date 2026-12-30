@@ -2,6 +2,8 @@
 //  PRODUCT ICONS: one easy-to-recognise picture per product, picked from its name.
 //  First matching rule wins. If nothing matches, the category's icon is used.
 //  To fix an icon: add or move a rule (higher = checked first).
+//  Only pictures from 2018 or earlier are used, so older phones can show them all.
+//  Everyday things (milk, bread, soap) take their picture from TYPES in search.js.
 // =====================================================================
 const FOOD = ['Food Cupboard', 'Bread & Bakery', 'Fridge & Freezer', 'Drinks', 'Snacks & Sweets', 'Baby', 'Other'];
 const DRINKS = ['Drinks', 'Fridge & Freezer', 'Other'];
@@ -58,25 +60,26 @@ const ICON_RULES = [
   [/coffee|ricoffy|nescafe|frisco|milo|cocoa/, '☕', FOOD],
   [/\bjam\b|honey|golden syrup/, '🍯', FOOD],
   [/peanut|nuts|cashew|almond/, '🥜', FOOD],
+  [/dairy ?milk|cadbury|milky ?bar|\baero\b/, '🍫', ANY],
   // ---- Household ----
   [/toilet|tissue|serviette|paper towel|twinsaver|baby soft/, '🧻', ANY],
-  [/doom|insect|rattex|mortein|baygon|roach|mosquito|fly\b/, '🪳', ANY],
+  [/doom|insect|rattex|mortein|baygon|roach|mosquito|fly\b/, '🐜', ANY],
   [/candle/, '🕯️', ANY],
   [/match|lighter|firelighter|fire lighter/, '🔥', ANY],
   [/\bgas\b|paraffin|stove/, '🔥', ANY],
   [/washing powder|\bomo\b|\bsurf\b|ariel|\bmaq\b|sta-?soft|fabric|softener|\bskip\b/, '🧺', ANY],
   [/soap|protex|lifebuoy|\blux\b|geisha|sunlight bar|green bar/, '🧼', ANY],
   [/broom|mop|brush(?!.*(tooth|paint))/, '🧹', ['Household & Cleaning']],
-  [/bucket|basin|bath\b/, '🪣', ANY],
+  [/bucket|basin|bath\b/, '🛁', ANY],
   [/\bplates?\b|cup\b|mug|knife|spoon|fork|\bpot\b|pan\b|bowl|glass|jug/, '🍽️', ['Household & Cleaning']],
   [/bags?\b|refuse|plastic/, '🛍️', ['Household & Cleaning']],
   [/polish|kiwi|shoe/, '👞', ANY],
   [/sponge|scourer|steel wool|dishwash|cleaner|handy andy|bleach|jik|domestos|harpic|pine gel|sunlight|liquid|vim|mr min/, '🧽', ANY],
   // ---- Health & Beauty / Hair ----
-  [/toothpaste|colgate|aquafresh|close ?up|toothbrush|mouthwash/, '🪥', ANY],
+  [/toothpaste|colgate|aquafresh|close ?up|toothbrush|mouthwash/, '🦷', ANY],
   [/tablet|syrup|cough|panado|grandpa|disprin|lennon|drops|anadin|painblok|compral|rennie|eno\b|benylin|vicks|med|stopayne|laxa|brooklax|capsule/, '💊', ANY],
-  [/plaster|bandage|elastoplast|cotton wool|gauze/, '🩹', ANY],
-  [/razor|shav|blade|gillette|\bbic\b(?!.*(lighter|pen))/, '🪒', ANY],
+  [/plaster|bandage|elastoplast|cotton wool|gauze/, '🏥', ANY],
+  [/razor|shav|blade|gillette|\bbic\b(?!.*(lighter|pen))/, '🧔', ANY],
   [/pads|kotex|always|tampon|lil-?lets|panty/, '🌸', ANY],
   [/paint|roller/, '🖌️', ANY],
   [/perfume|cologne|deo|roll ?on|spray|shield|axe|brut|musk|status|addiction/, '🌬️', ['Health & Beauty']],
@@ -87,11 +90,11 @@ const ICON_RULES = [
   [/batter|eveready|duracell|energizer/, '🔋', ANY],
   [/charger|cable|usb|type ?c|lightning|plug|socket|extension|adaptor|adapter|multi ?plug/, '🔌', ANY],
   [/earphone|headphone|headset|speaker|earbud|aux/, '🎧', ANY],
-  [/kettle/, '🫖', ANY],
+  [/kettle/, '♨️', ANY],
   [/padlock|lock\b|key\b/, '🔒', ANY],
   [/drill|screw|nail|bolt|nut\b|washer|rawl|fisher/, '🔩', ANY],
   [/hammer|spanner|pliers|saw\b|tool|screwdriver|chisel/, '🔨', ANY],
-  [/tape|glue|silicone|epoxy|pratley/, '🩹', ['Electrical & Hardware', 'Stationery']],
+  [/tape|glue|silicone|epoxy|pratley/, '📎', ['Electrical & Hardware', 'Stationery']],
   [/pipe|hose|tap\b|valve|elbow|tee\b/, '🚰', ANY],
   [/cement|concrete|brick|sand|tile/, '🧱', ANY],
   [/book|quire|exercise|note ?pad|notebook|diary|counter/, '📓', ANY],

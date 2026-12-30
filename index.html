@@ -4,13 +4,17 @@
   <meta charset="UTF-8">
   <!-- Only our own scripts may run. Google Maps is the one outside frame allowed. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src https://maps.google.com https://www.google.com; base-uri 'none'; form-action 'none'">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Walker Juniors General Dealer | Molapo, Soweto | Order online, collect in store</title>
-  <meta name="description" content="Walker Juniors General Dealer in Molapo, Soweto. Order groceries, airtime, household goods and more online. We pack it, you collect and pay at the till.">
+  <meta name="description" content="Walker Juniors General Dealer in Molapo, Soweto. Order groceries, household goods and more online. We pack it, you collect and pay at the till.">
   <link rel="canonical" href="https://pelo11.github.io/walker-junior/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Walker Juniors General Dealer | Molapo, Soweto">
-  <meta property="og:description" content="Order groceries, airtime and household goods online. We pack it, you collect and pay at the till.">
+  <meta property="og:description" content="Order groceries and household goods online. We pack it, you collect and pay at the till.">
+  <meta property="og:image" content="https://pelo11.github.io/walker-junior/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Walker Juniors General Dealer, Molapo, Soweto. Order online, collect in store, pay at the till.">
   <meta property="og:url" content="https://pelo11.github.io/walker-junior/">
   <meta name="theme-color" content="#0b3b24">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3b24'/%3E%3Ctext x='16' y='22' font-size='14' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23ffc83d'%3EWJ%3C/text%3E%3C/svg%3E">
@@ -22,10 +26,10 @@
    "openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"08:00","closes":"20:00"}]}
   </script>
   <!-- No Google Fonts, analytics or trackers: the page uses the device's own fonts (privacy + speed) -->
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261230">
 </head>
 <body>
-  <a href="#shop" class="skip-link">Skip to products</a>
+  <a href="#quick-title" class="skip-link">Skip to products</a>
 
   <!-- Line icons (shapes from lucide.dev, ISC licence), drawn inline: no downloads, no trackers -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,92 +41,127 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-package" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   </svg>
 
-  <!-- ===== HEADER: logo, search, cart ===== -->
-  <header class="header">
-    <div class="wrap header__inner">
-      <a href="#top" class="logo" aria-label="Walker Juniors General Dealer, back to top">
+  <!-- ===== HEADER: the name scrolls away, search and basket stay ===== -->
+  <header class="top">
+    <div class="wrap top__in">
+      <a href="#home" id="home-link" class="logo" aria-label="Walker Juniors General Dealer, start page">
         <span class="logo__mark" aria-hidden="true">WJ</span>
-        <span class="logo__text"><span data-shop="name">Walker Juniors</span><small>General dealer · Molapo</small></span>
+        <span class="logo__text"><span data-shop="name">Walker Juniors</span><small>General dealer, Molapo</small></span>
       </a>
-      <label class="search">
-        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-        <span class="sr-only">Search products</span>
-        <input id="search" type="search" placeholder="Search bread, sugar, airtime" autocomplete="off">
-      </label>
-      <button id="cart-btn" class="cart-btn" aria-controls="drawer" aria-expanded="false">
-        <svg class="i" aria-hidden="true"><use href="#i-basket"/></svg><span class="cart-btn__label">Basket</span>
-        <span id="cart-count" class="cart-btn__count" aria-live="polite">0</span><span class="sr-only"> items, open basket</span>
-      </button>
+      <a class="top__call" data-shop-tel href="tel:+27119861181"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg><span data-shop="phoneDisplay">011 986 1181</span></a>
     </div>
   </header>
+  <div class="bar" id="bar">
+    <div class="wrap bar__in">
+      <form id="search-form" class="search" role="search">
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr-only" for="search">Search products</label>
+        <input id="search" type="search" placeholder="What do you need today?" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" id="clear" aria-label="Clear search" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </form>
+      <button type="button" id="cart-btn" class="cart-btn" aria-controls="drawer" aria-expanded="false">
+        <svg class="i" aria-hidden="true"><use href="#i-basket"/></svg><span class="cart-btn__label">Basket</span>
+        <span id="cart-count" class="cart-btn__count">0</span><span class="sr-only"> items, open basket</span>
+      </button>
+    </div>
+  </div>
 
   <main id="top">
+    <p id="load-error" class="load-error" hidden>The products did not load. Check your internet and refresh the page, or phone the shop on <a data-shop-tel href="tel:+27119861181">011 986 1181</a>.</p>
 
-    <!-- ===== HERO ===== -->
-    <section class="hero">
-      <div class="wrap hero__inner">
-        <div class="hero__text">
-          <p class="hero__where"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Molapo, Soweto · Click and collect</p>
-          <h1>Order online.<br>Collect in store.<br>Pay at the till.</h1>
-          <p class="hero__sub">Your local general dealer, now online. Pick from 6,000+ everyday items, from maize meal and airtime to hardware and hair. We pack your order, you pop in, pay and go.</p>
-          <div class="hero__cta">
-            <a href="#shop" class="btn btn--yellow">Start shopping</a>
-            <a href="#how" class="btn btn--ghost">How it works</a>
+    <!-- ===== START PAGE ===== -->
+    <div id="home">
+      <section class="hero">
+        <div class="wrap hero__in">
+          <div>
+            <h1>Order online. Collect&nbsp;in&nbsp;store. Pay&nbsp;at&nbsp;the&nbsp;till.</h1>
+            <p id="status" class="status" role="status"><span id="status-text">Open daily 08:00 – 20:00.</span></p>
+            <p class="hero__sub">Your local general dealer, now online. Pick from 5,000+ everyday items, from maize meal and bread to hardware and hair.</p>
           </div>
-        </div>
-
-        <!-- Example order slip: shows what the customer gets (not a real order) -->
-        <figure class="slip-wrap">
-          <div class="slip" aria-hidden="true">
-            <div class="slip__head"><b>WALKER JUNIORS</b>General dealer · Molapo</div>
-            <div class="slip__meta">
-              <span>Order no.</span>
-              <span class="slip__ref">WJ-1130-4827</span>
-              <span class="slip__row"><span>Collect at</span><span>17:30</span></span>
+          <!-- Example order slip: shows what the customer gets (not a real order) -->
+          <figure class="slip-wrap">
+            <div class="slip" aria-hidden="true">
+              <div class="slip__head"><b>WALKER JUNIORS</b>General dealer · Molapo</div>
+              <div class="slip__meta"><span>Order no.</span><span class="slip__ref">WJ-1130-4827</span><span class="slip__row"><span>Pickup time</span><span>17:30</span></span></div>
+              <ul class="slip__items">
+                <li><span>Maize meal 5kg</span><span>×1</span></li>
+                <li><span>White bread 700g</span><span>×2</span></li>
+                <li><span>Fresh milk 2L</span><span>×1</span></li>
+                <li><span>Cooking oil 2L</span><span>×1</span></li>
+              </ul>
+              <div class="slip__row slip__total"><span>Pay</span><span>At the till</span></div>
+              <div class="slip__stamp">PACKED · READY</div>
             </div>
-            <ul class="slip__items">
-              <li><span>Maize meal 5kg</span><span>×1</span></li>
-              <li><span>White bread 700g</span><span>×2</span></li>
-              <li><span>Fresh milk 2L</span><span>×1</span></li>
-              <li><span>White sugar 2.5kg</span><span>×1</span></li>
-              <li><span>Airtime R30</span><span>×1</span></li>
-            </ul>
-            <div class="slip__row slip__total"><span>Items</span><span>6</span></div>
-            <div class="slip__row"><span>Pay</span><span>At the till</span></div>
-            <div class="slip__stamp">PACKED · READY</div>
-          </div>
-          <figcaption>Example order. You get your own order number when you send.</figcaption>
-        </figure>
+            <figcaption>Example order. You get your own order number.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <section id="wait" class="note-card" aria-labelledby="wait-title" hidden>
+          <h2 id="wait-title">Did order <span id="wait-ref" class="mono"></span> go through?</h2>
+          <p>Your basket is still here in case you didn't press send in WhatsApp.</p>
+          <div class="pair"><button type="button" id="wait-yes" class="btn btn--green">Yes, it's sent</button><button type="button" id="wait-no" class="btn btn--outline">Not yet</button></div>
+        </section>
+        <section id="again" class="note-card" aria-labelledby="again-title" hidden>
+          <h2 id="again-title">Buy it again</h2>
+          <p id="again-list"></p>
+          <button type="button" id="again-btn" class="btn btn--green">Add my last order</button>
+        </section>
       </div>
 
-      <ol class="wrap hero__steps" id="how">
-        <li><b aria-hidden="true">01</b><div><strong>Pick your items</strong><span>Search or browse by category</span></div></li>
-        <li><b aria-hidden="true">02</b><div><strong>Send your order</strong><span>It goes straight to the shop on WhatsApp</span></div></li>
-        <li><b aria-hidden="true">03</b><div><strong>Collect and pay</strong><span>Show your order number at the till</span></div></li>
-      </ol>
-    </section>
+      <section class="wrap block" aria-labelledby="quick-title">
+        <h2 class="section-title" id="quick-title">Everyday essentials</h2>
+        <div id="quick" class="tiles"></div>
+      </section>
 
-    <!-- ===== QUICK PICKS ===== -->
-    <section class="wrap quick" aria-labelledby="quick-title">
-      <h2 class="section-title" id="quick-title">Everyday essentials</h2>
-      <div id="quick" class="quick__row"></div>
-    </section>
+      <section class="wrap block" id="popular-box" aria-labelledby="popular-title" hidden>
+        <h2 class="section-title" id="popular-title">Most bought in the shop</h2>
+        <div id="popular" class="grid"></div>
+      </section>
 
-    <!-- ===== SHOP ===== -->
-    <section id="shop" class="wrap shop" aria-labelledby="results-title">
-      <div class="shop__head">
-        <h2 class="section-title" id="results-title">All products</h2>
-        <span id="results-count" class="muted" aria-live="polite"></span>
+      <section class="wrap block" id="shop" aria-labelledby="aisles-title">
+        <h2 class="section-title" id="aisles-title">Shop by aisle</h2>
+        <div id="aisles" class="aisles"></div>
+      </section>
+
+      <section class="wrap block" id="how" aria-labelledby="how-title">
+        <h2 class="section-title" id="how-title">How it works</h2>
+        <ol class="steps">
+          <li><strong>Pick your items</strong><span>Search or browse by aisle.</span></li>
+          <li><strong>Choose a pickup time and send</strong><span>Your order goes to the shop on WhatsApp.</span></li>
+          <li><strong>Collect and pay</strong><span>Show your order number at the till. Cash or card.</span></li>
+        </ol>
+      </section>
+    </div>
+
+    <!-- ===== RESULTS ===== -->
+    <section id="results" class="wrap results" aria-labelledby="results-title" hidden>
+      <button type="button" id="to-home" class="back-link"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>All aisles</button>
+      <div class="results__head">
+        <h2 class="section-title" id="results-title"></h2>
+        <span id="results-count" class="muted" role="status"></span>
+        <label id="sort-box" class="sort"><span class="sr-only">Sort by</span>
+          <select id="sort"><option value="best">Best match</option><option value="low">Lowest price</option><option value="unit">Best value per kg or litre</option></select>
+        </label>
+      </div>
+      <p id="corrected" class="muted" hidden></p>
+      <nav id="shortcuts" class="chips" aria-label="In this aisle" hidden></nav>
+      <div id="grid" class="grid"></div>
+      <div class="center"><button type="button" id="more" class="btn btn--outline" hidden>Show more</button></div>
+      <div id="also" hidden>
+        <h3 id="also-title" class="sub-title"></h3>
+        <div id="also-grid" class="grid"></div>
+      </div>
+      <div id="none" class="none" hidden>
+        <h3 id="none-title" class="sub-title"></h3>
+        <p id="none-text"></p>
+        <button type="button" id="ask" class="btn btn--green">Ask the shop to check</button>
       </div>
       <p class="notice">Prices include VAT and are confirmed at the till. Stock may vary. Pictures show the type of product, not the exact item.</p>
-      <div id="cats" class="cats" aria-label="Filter by category"></div>
-      <div id="grid" class="grid"></div>
-      <div class="center">
-        <button id="more" class="btn btn--outline" hidden>Show more products</button>
-      </div>
-      <p id="empty" class="empty" hidden>No products found. Try a different word, or ask us in store</p>
     </section>
 
     <!-- ===== VISIT US ===== -->
@@ -164,60 +203,110 @@
     </div>
   </footer>
 
-  <!-- ===== BASKET DRAWER ===== -->
+  <!-- ===== BASKET BAR (phones) ===== -->
+  <button type="button" id="bar2" class="bar2" aria-label="View basket">
+    <span id="bar2-pic" class="bar2__pic" aria-hidden="true"><svg class="i"><use href="#i-basket"/></svg></span>
+    <span class="bar2__sum"><span id="bar2-count"></span><b id="bar2-total"></b></span>
+    <span class="bar2__go">View basket</span>
+  </button>
+
+  <!-- ===== BASKET ===== -->
   <div id="overlay" class="overlay" hidden></div>
   <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
     <div class="drawer__head">
-      <h2 class="drawer__title" id="drawer-title">Your basket</h2>
-      <button id="close-drawer" class="icon-btn" aria-label="Close basket"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <button type="button" id="back-step" class="icon-btn" aria-label="Back one step" hidden><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h2 id="drawer-title" class="drawer__title" tabindex="-1">Your basket</h2>
+      <button type="button" id="close-drawer" class="icon-btn" aria-label="Close basket"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
 
-    <div id="cart-items" class="cart-items"></div>
-    <div id="cart-total" class="cart-total" hidden></div>
-    <p id="cart-empty" class="cart-empty">Your basket is empty.<br>Add items from the shop to start an order</p>
+    <!-- Step 1: what is in it -->
+    <div data-step="basket" class="step">
+      <div id="cart-items" class="cart-items"></div>
+      <div id="asks" class="asks" hidden>
+        <h3>The shop will check if they have</h3>
+        <ul id="asks-list"></ul>
+      </div>
+      <p id="cart-empty" class="cart-empty">Your basket is empty.<br>Search for something, or start with the everyday essentials.</p>
+      <div id="basket-foot" class="step__foot" hidden>
+        <div class="total"><span>Estimated total</span><b id="cart-total"></b></div>
+        <p id="cart-unpriced" class="small" hidden></p>
+        <p class="small">You pay in the shop. Final prices are confirmed at the till.</p>
+        <div id="closed" class="closed" hidden><p id="closed-text"></p></div>
+        <button type="button" id="to-collect" class="btn btn--green btn--full">Choose pickup time</button>
+        <button type="button" id="keep-shopping" class="btn btn--plain btn--full">Add more items</button>
+      </div>
+    </div>
 
-    <form id="checkout" class="checkout" hidden>
-      <h3>Your details</h3>
-      <label class="field">Your name <small>(so we know whose order it is)</small>
-        <input name="name" type="text" required maxlength="60" autocomplete="given-name">
+    <!-- Step 2: who and when -->
+    <form data-step="collect" id="collect-form" class="step form" novalidate hidden>
+      <label class="field" for="when">Pickup time today
+        <select id="when" name="when" aria-describedby="when-hint"></select>
       </label>
-      <label class="field">What time will you collect today?
-        <input id="collect-time" name="when" type="time" required step="300">
-        <small id="collect-hint" aria-live="polite"></small>
+      <p id="when-hint" class="small" aria-live="polite"></p>
+      <label class="field" for="name">Your name
+        <input id="name" name="name" type="text" maxlength="60" autocomplete="given-name" aria-describedby="name-error">
       </label>
-      <p class="collect-note"><strong>Please collect within 1 hour</strong> of your confirmed collection time. Orders not collected by then go back on the shelf.</p>
-      <label class="field">Notes <small>(optional, e.g. "brown bread if no white")</small>
-        <textarea name="notes" rows="2" maxlength="300"></textarea>
-      </label>
-      <label class="consent">
-        <input type="checkbox" name="consent" required>
+      <p id="name-error" class="error" hidden></p>
+      <fieldset class="swap">
+        <legend>If something is out of stock</legend>
+        <label><input type="radio" name="swap" value="ask" checked><span>WhatsApp me first</span></label>
+        <label><input type="radio" name="swap" value="similar"><span>A similar item is fine</span></label>
+        <label><input type="radio" name="swap" value="leave"><span>Leave it out</span></label>
+      </fieldset>
+      <details class="more-note"><summary>Add a note for the shop</summary>
+        <label class="sr-only" for="notes">Note for the shop</label>
+        <textarea id="notes" name="notes" rows="2" maxlength="300" placeholder="Brown bread if no white"></textarea>
+      </details>
+      <label class="consent" for="consent">
+        <input type="checkbox" id="consent" name="consent" aria-describedby="consent-error">
         <span>I agree that my name, order and WhatsApp number are sent to the shop on WhatsApp so they can pack my order. See the <a href="legal.html#privacy" target="_blank" rel="noopener">privacy policy</a> and <a href="legal.html#terms" target="_blank" rel="noopener">order terms</a>.</span>
       </label>
-      <p id="order-cutoff" class="cutoff" role="status"></p>
-      <button type="submit" class="btn btn--green btn--full">Send order on WhatsApp</button>
-      <p class="tiny"><strong>Same-day collection only.</strong> The shop confirms your collection time on WhatsApp. You pay at the till when you collect, and only for what you take. Prices are confirmed at the till. Sending an order does not oblige you to buy.</p>
+      <p id="consent-error" class="error" hidden></p>
+      <div class="step__foot">
+        <p id="collect-total" class="small"></p>
+        <button type="submit" class="btn btn--green btn--full">Review and send</button>
+        <p class="small">No card details here. You pay at the till, only for what you take.</p>
+      </div>
     </form>
+
+    <!-- Step 3: send it -->
+    <div data-step="send" class="step" hidden>
+      <div class="slip slip--mine">
+        <div class="slip__head"><b>WALKER JUNIORS</b>General dealer · Molapo</div>
+        <div class="slip__meta"><span>Order no.</span><span id="slip-ref" class="slip__ref"></span><span class="slip__row"><span>Pickup time today</span><span id="slip-when"></span></span></div>
+        <ul id="slip-items" class="slip__items"></ul>
+        <div class="slip__row slip__total"><span>Pay at the till</span><span id="slip-total"></span></div>
+      </div>
+      <div class="step__foot step__foot--flow">
+        <p class="big">WhatsApp opens with this order typed in. <strong>Press send there.</strong> The shop only gets it once you do.</p>
+        <a id="wa-link" class="btn btn--green btn--full" href="#" target="_blank" rel="noopener">Open WhatsApp to send</a>
+        <div id="preview-box" class="preview-box" hidden><b>Preview only. Nothing was sent.</b> The shop would get this message:<pre id="preview-message"></pre></div>
+        <div id="sent-ask" class="sent-ask" hidden>
+          <p><strong>Did you press send in WhatsApp?</strong></p>
+          <button type="button" id="sent-yes" class="btn btn--outline btn--full">Yes, it's sent</button>
+        </div>
+        <p class="small">No WhatsApp on this phone? Phone <a data-shop-tel href="tel:+27119861181" data-shop="phoneDisplay">011 986 1181</a> and we'll take your order.</p>
+      </div>
+    </div>
+
+    <!-- Step 4: done -->
+    <div data-step="done" class="step done" hidden>
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="1"/><path d="m20 33 8 8 16-17" pathLength="1"/></svg>
+      <p>Show this number at the till</p>
+      <p id="done-ref" class="order-ref"></p>
+      <p>You asked for <strong id="done-when"></strong> today. The shop will reply on WhatsApp to confirm the time.</p>
+      <p><span data-shop="address"></span></p>
+      <a class="btn btn--outline btn--full" href="https://www.google.com/maps/dir/?api=1&amp;destination=1028%20Masiane%20St%2C%20Molapo%2C%20Soweto%2C%201868" target="_blank" rel="noopener">Get directions</a>
+      <button type="button" id="done-close" class="btn btn--plain btn--full">Back to the shop</button>
+    </div>
   </aside>
 
-  <!-- ===== ORDER CONFIRMATION ===== -->
-  <div id="confirm" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
-    <div class="modal__box">
-      <div class="modal__tick" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></div>
-      <h2 id="confirm-title" class="modal__title">Order ready to send</h2>
-      <p>Your order number is</p>
-      <p id="order-ref" class="order-ref"></p>
-      <p>Tap the button below to open WhatsApp, then press <strong>send</strong> there. The shop will reply on WhatsApp to confirm. Show this number at the till when you collect.</p>
-      <p id="demo-note" class="demo-note" hidden></p>
-      <a id="wa-link" class="btn btn--green btn--full" href="#" target="_blank" rel="noopener">Open WhatsApp to send order</a>
-      <p class="tiny">WhatsApp number: <span id="wa-number"></span></p>
-      <button id="confirm-ok" class="btn btn--outline">Back to the shop</button>
-    </div>
-  </div>
+  <div id="toast" class="toast" role="status"><span id="toast-text"></span><button type="button" id="toast-undo" hidden>Undo</button></div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
-  <script src="shop-config.js"></script>
-  <script src="icons.js"></script>
-  <script src="app.js"></script>
+  <script src="shop-config.js?v=20261230"></script>
+  <script src="icons.js?v=20261230"></script>
+  <script src="search.js?v=20261230"></script>
+  <script src="motion.js?v=20261230"></script>
+  <script src="app.js?v=20261230"></script>
 </body>
 </html>
