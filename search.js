@@ -46,7 +46,7 @@ const TYPES = [
   { id: 'soap', label: 'Bath soap', icon: '🧼', say: ['soap', 'bath soap', 'bar soap', 'insipho', 'sesepa', 'bathing soap'],
     is: /soap|(protex|lifebuoy|lux|dettol|detoll|dove|sunlight).* ?(175g?|150g|100g|90g)\b|lux single|beauty cream bar/, not: /powder|laundry|roll|baby oil/ },
   { id: 'dish', label: 'Dishwashing liquid', icon: '🧽', say: ['dishwashing', 'dishwashing liquid', 'dish soap', 'washing liquid', 'sunlight liquid'], is: /dish ?washing|dish washing|sunlight 750ml/, not: /basin/ },
-  { id: 'nappies', label: 'Nappies', icon: '👶', say: ['nappies', 'nappy', 'diapers', 'diaper', 'baby nappies'],
+  { id: 'nappies', label: 'Nappies', icon: '👶', say: ['nappies', 'nappy', 'diapers', 'diaper', 'baby nappies', 'pampers', 'pamper'],
     is: /napp(y|ies)|diaper|huggies|pampers/, not: /wipes|adult|cream/ },
   { id: 'pads', label: 'Sanitary pads', icon: '🌸', say: ['pads', 'sanitary pads', 'sanitary towels', 'sanitary', 'period pads'], is: /kotex|always|stayfree|lil-?lets|\bpads\b/, not: /steel ?wool|armbrillo|brake/ },
   { id: 'candles', label: 'Candles', icon: '🕯️', say: ['candles', 'candle', 'amakhandlela', 'dikerese'], is: /candle|^japster cand/, not: /\bled\b|ellies|birthday|bright wishes|ausma|holder/ },
@@ -62,10 +62,18 @@ const TYPES = [
   { id: 'choc', label: 'Chocolate', icon: '🍫', say: ['chocolate', 'chocolates', 'choc'], is: /choc|cadbury|dairy ?milk|\baero\b|kit ?kat|bar one|lunch bar|milky ?bar|top ?deck/, not: /noodle|shake|coco ?pops|por+i?d+ge|instant chocolate|cerelac|nestum|biscuit|cookie|coffee|capp|mocha|yog|custard|muffin|cake|wafer|flour|oats|cereal|rusk|ice cream|future ?life|corn ?flakes|milo|drink|body|colou?r|clover|bliss|hot choc|magnum|super m|nesquik|porrige/ },
   { id: 'water', label: 'Water', icon: '💧', say: ['water', 'still water', 'amanzi', 'metsi'], is: /\bwater\b/, not: /soda|tonic|tuna|prepaid|micellar|gripe|proof|hot water|kuke|tank/ },
   { id: 'juice', label: 'Juice', icon: '🧃', say: ['juice', 'fruit juice'], is: /juice|liqui-? ?fruit|\bkrush\b|fruit tree|tropika|ceres/, not: /lemon juice/ },
+  { id: 'tomsauce', label: 'Tomato sauce', icon: '🍅', say: ['tomato sauce', 'ketchup'], is: /^(all gold|wellington|heinz|econo|everyday) tomato sauces?\b/, not: /^$/ },
+  { id: 'peanut', label: 'Peanut butter', icon: '🥜', say: ['peanut butter', 'peanutbutter'], is: /peanut ?butter/, not: /\bbar\b|biscuit|cookie/ },
+  { id: 'jam', label: 'Jam', icon: '🍓', say: ['jam', 'ujamu'], is: /\bjam\b/, not: /^jam\b/ },
+  { id: 'fatcake', label: 'Fat cakes', icon: '🧁', say: ['fat cake', 'fatcake', 'fat cakes', 'fatcakes', 'vetkoek', 'vet koek', 'magwinya', 'amagwinya', 'amagwenya'], is: /\bfat ?cakes?\b/, not: /^$/ },
+  { id: 'weetbix', label: 'Weet Bix', icon: '🥣', say: ['weetbix', 'weet bix', 'wheat bix', 'wheatbix'], is: /weet ?bix/, not: /^$/ },
+  { id: 'longlife', label: 'Long life milk', icon: '🥛', say: ['long life milk', 'longlife milk', 'long life', 'uht milk', 'uht'], is: /\buht\b|long ?life/, not: /juice|bulb|battery/ },
+  { id: 'books', label: 'Exercise books', icon: '📓', say: ['exercise book', 'exercise books', 'school book', 'school books', 'counter book', 'counter books', 'maths book'], is: /quire|(32|72|96|192) ?pages?\b|co(un|u)ter book/, not: /cover|wipes|invoice/ },
+  { id: 'mabele', label: 'Mabele', icon: '🌾', say: ['sorghum', 'mabele', 'amabele', 'ting'], is: /mabel[ea]/, not: /purity|mageu/ },
   { id: 'tomato', label: 'Tomatoes', icon: '🍅', say: ['tomato', 'tomatoes', 'tamati'], is: /^tomatos?$/, not: /^$/ },
 ];
 // Where a type lives, so "data" never pulls in a USB cable
-const TYPE_CATS = { data: /Airtime/, airtime: /Airtime/, soap: /Health|Household|Baby/, tea: /Food|Household|Other|Electrical/, chips: /Food|Snacks|Fridge/, gas: /Household/, globes: /Electrical|Household|Other/, water: /Drinks|Other/, choc: /Food|Snacks|Fridge|Other|Electrical/, juice: /Drinks|Fridge|Other|Food/ };
+const TYPE_CATS = { data: /Airtime/, airtime: /Airtime/, soap: /Health|Household|Baby/, tea: /Food|Household|Other|Electrical/, chips: /Food|Snacks|Fridge/, gas: /Household/, globes: /Electrical|Household|Other/, books: /Stationery|Other/, longlife: /Fridge|Drinks|Health/, nappies: /Baby|Health|Other/, water: /Drinks|Other/, choc: /Food|Snacks|Fridge|Other|Electrical/, juice: /Drinks|Fridge|Other|Food/ };
 
 // Same product, different name
 const SAME = [[/\bcoca[- ]?cola\b/, 'coke'], [/\bcoke\b/, 'coca cola'], [/\bachaa?r\b/, 'atchar'], [/\bjik\b/, 'bleach'], [/\b1 ?voucher\b/, 'one voucher']];
@@ -154,8 +162,12 @@ function searchProducts(list, raw) {
     for (const p of list) {
       const typed = type && p.types.includes(type.id);
       const words = scoreWords(p, toks);
-      if (typed && (!rest.length || scoreWords(p, rest))) items.push([p, 10 + words + (rest.length ? scoreWords(p, rest) : 0)]);
-      else if (words) (type ? also : items).push([p, words]);
+      if (typed && (!rest.length || scoreWords(p, rest))) items.push([p, 10 + words + (rest.length ? scoreWords(p, rest) : 0) + p.hot * 9]);
+      else if (words) (type ? also : items).push([p, words + p.hot]);
+    }
+    // "tomato relish": nothing is that kind of thing, so what has the words becomes the answer, under the words they typed
+    if (type && !items.length && also.length && list.some(p => p.types.includes(type.id))) {
+      return { items: also.sort((a, b) => b[1] - a[1]).map(x => x[0]), also: [], type: null, phrase: [] };
     }
     // A brand that is also a word for a type ("simba", "huggies"): keep that brand on top
     const by = (a, b) => b[1] - a[1];

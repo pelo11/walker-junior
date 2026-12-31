@@ -72,7 +72,7 @@ async function init() {
   renderStatus();
   let data;
   try {
-    const r = await fetch('products.json?v=20261230');
+    const r = await fetch('products.json?v=2026123101');
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
   } catch {
@@ -94,6 +94,8 @@ async function init() {
   const rank = (i) => { const r = DISPLAY_ORDER.indexOf(categories[i].name); return r < 0 ? 99 : r; };
   products.sort((a, b) => rank(a.cat) - rank(b.cat) || a.name.localeCompare(b.name, 'en', { numeric: true }));
   catOrder = categories.map((_, i) => i).filter(i => products.some(p => p.cat === i)).sort((a, b) => rank(a) - rank(b));
+  const popular = SHOP.popular || [];   // most bought first: 1 for the top seller, a little less for each one after it
+  products.forEach(p => { const at = popular.indexOf(p.code); p.hot = at < 0 ? 0 : 1 - at / 100; });
   indexProducts(products);
   products.forEach(p => {
     const t = TYPES.find(t => t.id === p.types[0]);
@@ -407,10 +409,10 @@ function renderStatus() {
 }
 setInterval(renderStatus, 60_000);
 
-// Earliest: now + packing time, rounded up to 5 min, not before opening. Latest: closing time.
+// Earliest: now + packing time, rounded up to 5 min, not before opening. Latest: closing time, less lastPickupMins.
 function collectWindow() {
   const now = shopNow(), s = orderStatus();
-  return { earliest: Math.max(toMins(SHOP.open), Math.ceil((now.mins + SHOP.packMins) / 5) * 5), latest: s.close };
+  return { earliest: Math.max(toMins(SHOP.open), Math.ceil((now.mins + SHOP.packMins) / 5) * 5), latest: s.close - SHOP.lastPickupMins, close: s.close };
 }
 // Only times the shop can really do are offered, so nobody can pick a wrong one
 function renderTimes() {
@@ -423,7 +425,7 @@ function renderTimes() {
   const chosen = usable.map(toTime).includes(had);
   sel.value = chosen ? had : toTime(usable[0] ?? w.latest);
   const from = toMins(sel.value || toTime(w.latest));
-  $('#when-hint').textContent = `Pick up between ${toTime(from)} and ${toTime(Math.min(from + SHOP.collectWindowMins, w.latest))}. After that, items may go back on the shelf.`;
+  $('#when-hint').textContent = `Pick up between ${toTime(from)} and ${toTime(Math.min(from + SHOP.collectWindowMins, w.close))}. After that, items may go back on the shelf.`;
   return chosen || !had;
 }
 $('#when').addEventListener('change', renderTimes);

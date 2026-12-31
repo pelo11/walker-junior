@@ -14,6 +14,7 @@ const SHOP = {
   close: '20:00',            // normal closing time (every day, weekends too)
   holidayClose: '14:00',     // public holiday closing time
   lastOrderMins: 60,         // online orders stop this many minutes before closing (19:00 / 13:00), as the shop asked 2026-12-30
+  lastPickupMins: 0,         // the last pickup time is this many minutes before closing (0 = at closing time)
   open: '08:00',             // opening time (earliest collection)
   packMins: 30,              // earliest collection = now + this many minutes (time to pack)
   collectWindowMins: 60,     // order must be collected within this long after the confirmed time (master, 2026-12-06)
