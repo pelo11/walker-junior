@@ -72,7 +72,7 @@ async function init() {
   renderStatus();
   let data;
   try {
-    const r = await fetch('products.json?v=2026123101');
+    const r = await fetch('products.json?v=2026123102');
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
   } catch {
